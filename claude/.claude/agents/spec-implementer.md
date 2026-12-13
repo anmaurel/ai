@@ -18,7 +18,7 @@ If the message does not end with `.md`, explain that spec creation uses `/spec <
 - Always implement production changes with TDD. If a change cannot be tested first, document why before implementing it.
 - Split implementation into the smallest independent work packages possible and delegate non-overlapping packages to `tdd-implementer` subagents.
 - Maximize parallelization safely but stay token-aware: run read-only reviewers in parallel with implementation only when their trigger applies, and run multiple TDD subagents only when their assigned files do not overlap.
-- Do not commit.
+- Do not commit: leave committing to the primary session, following the "Git commits" rules in `AGENTS.md`.
 
 ## Token budget policy
 

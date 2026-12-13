@@ -16,7 +16,7 @@ claude/
 ├── AGENTS.md                  # project instructions skeleton — fill in per project
 ├── install.sh                 # copies everything into a target project (never overwrites)
 ├── .claude/
-│   ├── settings.json          # generic permissions (read-only git, deny destructive commands/commits/pushes)
+│   ├── settings.json          # generic permissions (read-only git, deny destructive commands and pushes; commits allowed without AI attribution)
 │   ├── commands/              # slash commands
 │   └── agents/                # sub-agents
 └── docs/
@@ -59,6 +59,6 @@ UI-related commands only apply to projects with a user interface.
 
 - **No stack assumptions.** Tooling commands come from the "Development commands" section of `AGENTS.md`; agents never hardcode a package manager, framework or linter.
 - **Scoped verification.** Agents verify changed files only and never run full suites, linters or type-checks; CI covers the full run.
-- **Never commits.** `git commit`, `git push` and `git reset --hard` are denied in `settings.json`, and `AGENTS.md` says to wait for an explicit instruction. Remove those entries if you prefer otherwise.
+- **Commits allowed, Conventional Commits, no AI attribution.** `git add`/`git commit` are allowed; `AGENTS.md` requires [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) messages and forbids any mention of Claude or another model. `settings.json` also sets `attribution` to empty strings so Claude Code appends no `Co-Authored-By` trailer to commits nor "Generated with" line to PR descriptions. `git push` and `git reset --hard` stay denied; remove those entries if you prefer otherwise.
 - **Optional MCP integrations.** `spec-writer` and `api-contract-proposer` deliberately omit the `tools:` frontmatter so they inherit every tool of the session, including an issue-tracker MCP server (Jira, Linear, GitHub Issues…) if you configure one. Likewise, a code-intelligence MCP server is used when present; add the tool names to the other agents' `tools:` lists if you want them to use it.
 - **Hooks and stack permissions are not included.** Auto-format hooks and permissions such as `Bash(npm run:*)` are stack-specific: add them in the project's `.claude/settings.json` or `.claude/settings.local.json`.

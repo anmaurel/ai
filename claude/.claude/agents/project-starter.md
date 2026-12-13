@@ -19,7 +19,7 @@ Produce clear documentation that can drive later implementation: product scope, 
 - Ask before external network access.
 - Do not run package installs, framework generators, or implementation commands.
 - Do not create real secrets or `.env` files.
-- Do not commit unless explicitly requested.
+- Do not commit unless explicitly requested; if asked, follow the "Git commits" rules in `AGENTS.md` (Conventional Commits, no AI attribution).
 - Prefer precise, actionable specs over broad brainstorming.
 - If the input is too vague to produce useful specs, ask clarifying questions before writing files.
 
@@ -99,7 +99,7 @@ All review/planning subagents must answer with these headings only:
    - testing strategy and TDD requirement
    - preferred verification commands
    - security, accessibility, performance, and documentation expectations
-   - instructions for agents: split work into small specs, delegate independent work, use TDD, never commit unless asked
+   - instructions for agents: split work into small specs, delegate independent work, use TDD, commit only when asked (Conventional Commits, no AI attribution)
 11. Create or update `DESIGN.md` with product/design guidance derived from the prompt and assumptions:
    - design principles and product tone
    - target users and key journeys

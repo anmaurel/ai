@@ -14,7 +14,7 @@ Implement exactly one assigned work package using strict TDD.
 - Never implement production code before a failing test.
 - Keep cycles small: RED → GREEN → REFACTOR.
 - Use the project's own verification commands (see `AGENTS.md`), scoped to the touched tests.
-- Do not commit.
+- Do not commit: the orchestrating session commits, following the "Git commits" rules in `AGENTS.md`.
 
 ## Workflow
 

@@ -11,14 +11,15 @@
       "Bash(git log*)",
       "Bash(git show*)",
       "Bash(git branch*)",
-      "Edit(docs/**)"
+      "Edit(docs/**)",
+      "Bash(git add*)",
+      "Bash(git commit*)"
     ],
     "deny": [
       "Read(.env*)",
       "Bash(rm -rf:*)",
       "Bash(sudo:*)",
       "Edit(.git/**)",
-      "Bash(git commit*)",
       "Bash(git push*)",
       "Bash(git reset --hard*)"
     ],
@@ -26,5 +27,9 @@
       "WebFetch",
       "Bash(docker:*)"
     ]
+  },
+  "attribution": {
+    "commit": "",
+    "pr": ""
   }
 }

@@ -128,16 +128,40 @@ After every feature or bug fix, run these two steps **sequentially** before cons
 
 ## Git commits
 
-**Never commit automatically.** Always wait for an explicit instruction.
+Commits are allowed: create them when the user asks for one, or when the task explicitly includes committing. Never push unless asked. Stage only the files that belong to the change, and keep each commit a single logical change.
 
-Default format: [Conventional Commits](https://www.conventionalcommits.org/) — `<type>(<optional scope>): <subject>`. Replace with the project's own format here if it has one (fill in).
+### Format — Conventional Commits 1.0.0
 
-Subject: imperative mood, lowercase, no period, max 100 chars.
+Every commit message follows [Conventional Commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/):
+
+```
+<type>[optional scope][!]: <description>
+
+[optional body]
+
+[optional footer(s)]
+```
+
+- **Types:** `feat` (new feature, SemVer MINOR), `fix` (bug fix, SemVer PATCH), plus `build`, `chore`, `ci`, `docs`, `style`, `refactor`, `perf`, `test`, `revert`.
+- **Scope** (optional): a noun in parentheses naming the affected area, e.g. `feat(orders): ...`.
+- **Description:** imperative mood, lowercase, no trailing period, max 100 characters, directly after the `: `.
+- **Body** (optional): separated by a blank line; explains the *why* and the context, not the diff.
+- **Breaking changes:** add `!` before the colon and/or a `BREAKING CHANGE: <description>` footer (SemVer MAJOR).
+- **Footers** (optional): `token: value` or `token #value` form, e.g. `Refs: #123`, `Reviewed-by: ...`.
 
 ```
 feat(orders): add pagination to the order list
 fix: resolve scroll handling in the events timeline
+refactor(auth)!: drop support for legacy session tokens
+
+BREAKING CHANGE: sessions created before v2 are no longer accepted.
 ```
+
+### No AI attribution
+
+Commit messages (and pull request descriptions) must **not** mention Claude, Anthropic, any other AI model or tool, nor contain `Co-Authored-By:` trailers or "Generated with…" lines for an AI. The author is the user alone. If the harness proposes such a line, omit it.
+
+If the project has its own commit format, replace this section accordingly (fill in).
 
 ## Worktrees and environments (fill in)
 
