@@ -9,6 +9,17 @@
 - Repository layout: <top-level folders and what lives in them>
 - Related repositories (optional): <name → local path, e.g. backend services consumed by this project>
 
+## Language
+
+**Always write in English**, whatever language the conversation is in:
+
+- documentation (README, wiki notes, ADRs, specs, `AGENTS.md`, `DESIGN.md`, `PRODUCT.md`)
+- commit messages (subject, body and footers) and pull request titles/descriptions
+- code comments, when a comment is justified (see "Code generation")
+- identifiers: names of files, branches, variables, functions, types, tests
+
+User-facing strings of the product (UI copy, translations) follow the product's own locales, not this rule.
+
 ## Project Wiki
 
 **Before answering any question about a feature, an API, or a technical decision: read `docs/wiki/_Index.md` and the relevant notes in `docs/wiki/` first.**
@@ -115,7 +126,7 @@ List the exact commands agents should use. Prefer commands that can be scoped to
 
 ## Code generation
 
-Generated code must **not** contain inline comments, block comments, or doc comments, unless a comment explains a non-obvious *why* that no name can carry. Self-documenting names first.
+Generated code must **not** contain inline comments, block comments, or doc comments, unless a comment explains a non-obvious *why* that no name can carry. Self-documenting names first. Any comment that is written is in English.
 
 ## Post-implementation workflow
 
@@ -144,6 +155,7 @@ Every commit message follows [Conventional Commits v1.0.0](https://www.conventio
 
 - **Types:** `feat` (new feature, SemVer MINOR), `fix` (bug fix, SemVer PATCH), plus `build`, `chore`, `ci`, `docs`, `style`, `refactor`, `perf`, `test`, `revert`.
 - **Scope** (optional): a noun in parentheses naming the affected area, e.g. `feat(orders): ...`.
+- **Language:** the whole message (type excepted) is in English, even if the conversation or the code base is not.
 - **Description:** imperative mood, lowercase, no trailing period, max 100 characters, directly after the `: `.
 - **Body** (optional): separated by a blank line; explains the *why* and the context, not the diff.
 - **Breaking changes:** add `!` before the colon and/or a `BREAKING CHANGE: <description>` footer (SemVer MAJOR).
