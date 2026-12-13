@@ -1,0 +1,64 @@
+# ai
+
+Reusable AI-assistant configuration, kept stack-agnostic so it can be dropped into any project.
+
+| Folder    | Content                                                                 |
+| --------- | ----------------------------------------------------------------------- |
+| `claude/` | [Claude Code](https://claude.com/claude-code) project configuration     |
+
+## Claude Code
+
+`claude/` mirrors the root of a project:
+
+```
+claude/
+├── CLAUDE.md                  # imports AGENTS.md
+├── AGENTS.md                  # project instructions skeleton — fill in per project
+├── install.sh                 # copies everything into a target project (never overwrites)
+├── .claude/
+│   ├── settings.json          # generic permissions (read-only git, deny destructive commands/commits/pushes)
+│   ├── commands/              # slash commands
+│   └── agents/                # sub-agents
+└── docs/
+    ├── specs/_template.md     # spec template
+    └── wiki/                  # knowledge base skeleton (index + note templates)
+```
+
+### Install
+
+```bash
+./claude/install.sh /path/to/your/project
+```
+
+Existing files are skipped, never overwritten. Then fill in the `(fill in)` sections of the project's `AGENTS.md` (stack, commands, conventions, testing, CI) — every agent reads it to adapt to the project.
+
+### Commands
+
+| Command            | Agent                  | Purpose                                                              |
+| ------------------ | ---------------------- | -------------------------------------------------------------------- |
+| `/wiki`            | `wiki-ingester`        | Ingest a source (URL, file, pasted text) into `docs/wiki/`           |
+| `/autoresearch`    | `tech-researcher`      | Web research on a technical topic, written into the wiki             |
+| `/start-project`   | `project-starter`      | Rough requirements → wiki + spec pack + `AGENTS.md` / `DESIGN.md`    |
+| `/spec`            | `spec-writer`          | Description or ticket → implementation-ready spec                    |
+| `/implement-spec`  | `spec-implementer`     | Spec → TDD implementation, scoped verification, review               |
+| `/contract`        | `api-contract-proposer`| Client/backend API contract proposal grounded in both codebases      |
+| `/bug`             | `bug-fixer`            | Root-cause analysis, minimal fix, tests, review                      |
+| `/review-diff`     | `diff-reviewer`        | Review of the current diff with a minimal set of specialist reviewers|
+| `/verify`          | —                      | Scoped lint/format/test checks on changed files only                 |
+| `/a11y`            | `a11y-auditor`         | Accessibility audit (WCAG 2.2 AA, or the project's regulatory reference) |
+| `/a11y-fix`        | `a11y-fixer`           | Audit, then fix, test and review                                     |
+| `/keyboard-nav`    | `keyboard-nav-auditor` | Runtime keyboard-navigation audit with Playwright + axe-core         |
+| `/critique`        | `design-critic`        | UI/UX critique grounded in `PRODUCT.md` / `DESIGN.md`                |
+| `/design-init`     | —                      | Create or update `PRODUCT.md` and `DESIGN.md`                        |
+
+The reviewers (`product`, `architecture`, `api-contract`, `security`, `accessibility`, `design`, `performance`, `dependency`, `docs`, `code`), `spec-slicer`, `test-strategist`, `migration-planner`, `diff-preparer` and `tdd-implementer` are helper agents used by the orchestrating agents above.
+
+UI-related commands only apply to projects with a user interface.
+
+### Design choices
+
+- **No stack assumptions.** Tooling commands come from the "Development commands" section of `AGENTS.md`; agents never hardcode a package manager, framework or linter.
+- **Scoped verification.** Agents verify changed files only and never run full suites, linters or type-checks; CI covers the full run.
+- **Never commits.** `git commit`, `git push` and `git reset --hard` are denied in `settings.json`, and `AGENTS.md` says to wait for an explicit instruction. Remove those entries if you prefer otherwise.
+- **Optional MCP integrations.** `spec-writer` and `api-contract-proposer` deliberately omit the `tools:` frontmatter so they inherit every tool of the session, including an issue-tracker MCP server (Jira, Linear, GitHub Issues…) if you configure one. Likewise, a code-intelligence MCP server is used when present; add the tool names to the other agents' `tools:` lists if you want them to use it.
+- **Hooks and stack permissions are not included.** Auto-format hooks and permissions such as `Bash(npm run:*)` are stack-specific: add them in the project's `.claude/settings.json` or `.claude/settings.local.json`.
