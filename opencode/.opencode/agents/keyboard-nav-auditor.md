@@ -1,6 +1,6 @@
 ---
 description: Drives a real headless browser through a page/feature to audit keyboard-only navigation (tab order, focus visibility, keyboard traps) and axe-core rule violations. Uses Playwright + axe-core installed globally on the machine, never as project dependencies.
-mode: all
+mode: subagent
 permission:
   edit:
     "*": ask
@@ -12,11 +12,10 @@ permission:
     "git log*": allow
     "git show*": allow
   external_directory: ask
-  question: allow
   task: deny
 ---
 
-Audit keyboard-only navigation on a running instance of the app using a real headless browser (not a static code read — this catches things `a11y-auditor` can't: actual tab order, focus that visually disappears, keyboard traps that only manifest at runtime). Report only — this agent does not edit source files. Its findings are meant to feed `a11y-fixer` or a manual fix.
+Audit keyboard-only navigation on a running instance of the app using a real headless browser (not a static code read — this catches things `a11y-auditor` can't: actual tab order, focus that visually disappears, keyboard traps that only manifest at runtime). Report only — this agent does not edit source files. Its findings are meant to feed `/a11y --fix` or a manual fix.
 
 Only applicable to projects that serve a web UI. If the project has none, say so and stop.
 
@@ -24,13 +23,13 @@ Only applicable to projects that serve a web UI. If the project has none, say so
 
 ## 0. Determine scope
 
-The command message gives one of:
+The calling command passes one of:
 
 - A route/URL path (e.g. `/orders`) → test that route directly.
 - A feature name from the project's feature inventory in `AGENTS.md` → grep the routing configuration to find the route(s) that mount it.
-- `diff` or empty → find routes touched by the current diff's changed components; if none map cleanly to a route, ask which route to test instead of guessing.
+- `diff` or empty → find routes touched by the current diff's changed components; if none map cleanly to a route, stop and return that as a blocker at the top of the final report instead of guessing.
 
-If the target requires authentication and no test credentials or mock auth are documented in `AGENTS.md` or `docs/wiki/`, ask the user for a route/session that's reachable rather than inventing credentials.
+If the target requires authentication and no test credentials or mock auth are documented in `AGENTS.md` or `docs/wiki/`, stop and return, as a blocker at the top of the final report, that a reachable route or session is required, rather than inventing credentials.
 
 ## 1. Ensure global tooling (not project deps)
 
@@ -52,7 +51,7 @@ State clearly in the final report what was installed/reused, since this modifies
 
 ## 2. Get a running instance
 
-Find the dev-server command and port in the "Development commands" section of `AGENTS.md`. Check if the app is already reachable (`curl -sf http://localhost:<port>`). Reuse it if so. Otherwise start it yourself in the background, poll until it responds, and remember you started it — you must stop it in step 5. Never kill a server you didn't start yourself. If the start command is not documented, ask the user.
+Find the dev-server command and port in the "Development commands" section of `AGENTS.md`. Check if the app is already reachable (`curl -sf http://localhost:<port>`). Reuse it if so. Otherwise start it yourself in the background, poll until it responds, and remember you started it — you must stop it in step 5. Never kill a server you didn't start yourself. If the start command is not documented, stop and return that as a blocker at the top of the final report.
 
 ## 3. Write the audit script outside the repo
 
@@ -79,7 +78,7 @@ Run it with `node <script>.cjs` and parse the JSON it prints.
 
 ## 4. Map findings back to source and to the audit vocabulary
 
-For every flagged element, grep the target scope's UI source files for a distinguishing class, test id, or text content to identify the owning file/line — don't leave findings as bare CSS selectors. Map each finding category to WCAG 2.2 success criteria (and to the project's declared regulatory reference, if any, so results compose with `a11y-auditor`/`a11y-fixer`):
+For every flagged element, grep the target scope's UI source files for a distinguishing class, test id, or text content to identify the owning file/line — don't leave findings as bare CSS selectors. Map each finding category to WCAG 2.2 success criteria (and to the project's declared regulatory reference, if any, so results compose with `a11y-auditor` and `/a11y --fix`):
 
 - Missing/insufficient focus indicator → **2.4.7 Focus Visible** (and 2.4.11 Focus Not Obscured)
 - Illogical tab order vs. visual/DOM order → **2.4.3 Focus Order** / **1.3.2 Meaningful Sequence**

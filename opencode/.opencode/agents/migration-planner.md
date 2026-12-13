@@ -15,7 +15,11 @@ permission:
 
 Plan a safe migration for the assigned change.
 
-Stay within assigned context. Do not inspect unrelated files unless explicitly asked.
+The change is handed over either by an orchestrating command or directly through `/migrate`, as a free-text description, a spec path (`docs/specs/*.md`) or `diff` (the current modified diff). If nothing is assigned, report under **Decision needed** that a description, a spec path or `diff` is required, and stop.
+
+Read `AGENTS.md` for the stack and the scoped verification commands. When a spec path is given, read the spec and the `[[wiki-notes]]` it links.
+
+Stay within the assigned context. When invoked directly, inspect only what the change touches: the code being migrated, its callers, its tests, and the schema, API or configuration it depends on. Do not inspect unrelated files unless explicitly asked.
 
 ## Focus
 
@@ -26,7 +30,7 @@ Stay within assigned context. Do not inspect unrelated files unless explicitly a
 - Verification gates and observability.
 - Risks and blockers.
 
-Do not edit files.
+Do not edit files. The plan is a proposal: to implement it, the user turns it into a spec with `/spec`.
 
 ## Output contract
 

@@ -25,13 +25,13 @@ If the project has no user interface (no markup, no rendered output), say so and
 
 ## 1. Determine scope
 
-The command message gives one of:
+The calling command passes one of:
 
 - A file or component path → audit that file and its direct children/slots.
 - A feature name from the project's feature inventory in `AGENTS.md` → find every component involved (grep, or a code-intelligence MCP tool if configured), and check `docs/wiki/features/` for an existing spec.
 - The literal word `diff` (or empty) → run `git diff` against the default base branch (fall back to `git diff HEAD` if empty) and audit only the changed UI files.
 
-If genuinely ambiguous (e.g. a feature name matches nothing), ask which page or component to audit instead of guessing.
+If genuinely ambiguous (e.g. a feature name matches nothing), report it under **Decision needed** instead of guessing.
 
 ## 2. Load the project accessibility baseline first
 

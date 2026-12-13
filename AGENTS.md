@@ -24,6 +24,17 @@ Rules:
 - When a change adds a new agent, command or permission pattern, check the generated result for it (mode, `permission` block, task allow-list) before committing.
 - Keep `README.md` in sync with the commands and agents that exist.
 
+## Commands and agents
+
+**A command holds the workflow and talks to the user; an agent is a narrow specialist that returns a report.** This is the layout of Anthropic's own plugins (`feature-dev`, `code-review`).
+
+- **Commands** (`claude/.claude/commands/<name>.md`): frontmatter (`description`, optional `argument-hint`) then the whole workflow: input handling, rules, which specialists to launch and when, the writes, the report format. They run in the main session.
+- **The command asks the user, never the agent.** A subagent cannot ask the user questions (`AskUserQuestion` is removed from every subagent, even when listed in `tools:`). The command asks with `AskUserQuestion` (at most 4 questions per round, likely answer first), including for missing input and for the "Decision needed" items a specialist reports.
+- **Agents** (`claude/.claude/agents/<name>.md`): one narrow job (review, audit, plan, slice, implement one slice), a fixed `tools:` list, read-only unless the job is to write. An agent never asks the user: when blocked, it stops and reports the blocker under "Decision needed" (or at the top of its report).
+- A command never delegates its whole workflow to a single agent. If a workflow is long, the command launches specialists for the exploration and the review and keeps the dialogue and the writes.
+- Flags (`--fix`, `--create`…) are parsed by the command.
+- `scripts/generate-opencode.py` rejects a command that declares `agent:`, `context:` or `interactive:`, and a command without `description`.
+
 ## Conventions
 
 - Everything is written in English: docs, commit messages, comments.
