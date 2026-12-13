@@ -12,7 +12,6 @@ permission:
     "git log*": allow
     "git show*": allow
   webfetch: ask
-  question: allow
   task: deny
 ---
 

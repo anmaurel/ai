@@ -21,30 +21,7 @@ DST = ROOT / "opencode"
 
 SKIP_COPY = {"CLAUDE.md", "settings.json"}
 
-NO_TOOLS_AGENTS = {
-    "spec-writer": {
-        "edit": {"*": "deny", "docs/specs/**": "allow"},
-        "tasks": [
-            "Explore", "spec-slicer", "product-reviewer", "architecture-reviewer",
-            "migration-planner", "api-contract-reviewer", "security-reviewer",
-            "accessibility-reviewer", "design-reviewer", "performance-reviewer",
-            "dependency-reviewer", "docs-reviewer", "test-strategist",
-        ],
-    },
-    "api-contract-proposer": {
-        "edit": {"*": "deny", "docs/wiki/**": "allow"},
-        "tasks": ["Explore"],
-    },
-}
-
-EDIT_SCOPES = {
-    "wiki-ingester": {"*": "deny", "docs/wiki/**": "allow"},
-    "tech-researcher": {"*": "deny", "docs/wiki/**": "allow"},
-    "project-starter": {
-        "*": "deny", "docs/**": "allow", "README.md": "allow",
-        "AGENTS.md": "allow", "DESIGN.md": "allow",
-    },
-}
+FORBIDDEN_COMMAND_KEYS = ("agent", "context", "interactive")
 
 BODY_REPLACEMENTS = [
     ("Claude Code native tools", "OpenCode native tools"),
@@ -54,6 +31,10 @@ BODY_REPLACEMENTS = [
     ("`Explore` agent", "`explore` subagent"),
     ("`Explore` for ", "`explore` for "),
     ("(use AskUserQuestion)", "(use the question tool)"),
+    ("with AskUserQuestion", "with the question tool"),
+    ("AskUserQuestion", "the question tool"),
+    ("with the Agent tool", "with the task tool"),
+    ("Agent tool", "task tool"),
     ("`Grep`/`Glob`/`Read`", "`grep`/`glob`/`read`"),
     ("`Grep`/`Read`", "`grep`/`read`"),
 ]
@@ -121,26 +102,17 @@ def lc(name):
     return name.lower()
 
 
-def translate_agent(path, command_targets):
+def translate_agent(path):
     fm, body = split_frontmatter(path.read_text())
     name = fm["name"]
-    override = NO_TOOLS_AGENTS.get(name)
-    if override:
-        plain = {"Read", "Bash", "WebFetch", "Write", "Edit"}
-        tasks = override["tasks"]
-    else:
-        plain, tasks = parse_tools(fm.get("tools", ""))
+    plain, tasks = parse_tools(fm.get("tools", ""))
 
     perm = {}
     can_write = "Write" in plain or "Edit" in plain
-    if override:
-        perm["edit"] = override["edit"]
-    elif not can_write:
-        perm["edit"] = "deny"
-    elif name in EDIT_SCOPES:
-        perm["edit"] = EDIT_SCOPES[name]
-    else:
+    if can_write:
         perm["edit"] = {"*": "ask", "docs/**": "allow"}
+    else:
+        perm["edit"] = "deny"
 
     if "Bash" in plain:
         perm["bash"] = {
@@ -160,10 +132,6 @@ def translate_agent(path, command_targets):
     if name == "keyboard-nav-auditor":
         perm["external_directory"] = "ask"
 
-    has_command = name in command_targets
-    if has_command or can_write:
-        perm["question"] = "allow"
-
     if tasks:
         t = {"*": "deny"}
         for task in tasks:
@@ -172,20 +140,30 @@ def translate_agent(path, command_targets):
     else:
         perm["task"] = "deny"
 
-    mode = "all" if has_command else "subagent"
-    front = ["---", f"description: {fm['description']}", f"mode: {mode}", "permission:"]
+    front = ["---", f"description: {fm['description']}", "mode: subagent", "permission:"]
     front.extend(yaml_map(perm, 1))
     front.append("---")
     return "\n".join(front) + "\n" + translate_body(body)
 
 
+def validate_command(path, fm):
+    errors = []
+    forbidden = [key for key in FORBIDDEN_COMMAND_KEYS if key in fm]
+    if forbidden:
+        errors.append(
+            "must not declare " + ", ".join(f"`{key}`" for key in forbidden)
+            + ": a command holds the workflow and runs in the main session, because a subagent "
+            "cannot ask the user questions"
+        )
+    if "description" not in fm:
+        errors.append("must declare `description`")
+    if errors:
+        sys.exit(f"claude/.claude/commands/{path.name}: " + "; ".join(errors))
+
+
 def translate_command(path):
     fm, body = split_frontmatter(path.read_text())
-    front = ["---", f"description: {fm['description']}"]
-    if "agent" in fm:
-        front.append(f"agent: {fm['agent']}")
-        front.append("subagent: false")
-    front.append("---")
+    front = ["---", f"description: {fm['description']}", "---"]
     return "\n".join(front) + "\n" + translate_body(body)
 
 
@@ -221,16 +199,14 @@ def build_permissions(settings):
 
 def generate(out):
     commands = sorted((SRC / ".claude" / "commands").glob("*.md"))
-    targets = set()
     for c in commands:
         fm, _ = split_frontmatter(c.read_text())
-        if "agent" in fm:
-            targets.add(fm["agent"])
+        validate_command(c, fm)
 
     (out / ".opencode" / "agents").mkdir(parents=True)
     (out / ".opencode" / "commands").mkdir(parents=True)
     for a in sorted((SRC / ".claude" / "agents").glob("*.md")):
-        (out / ".opencode" / "agents" / a.name).write_text(translate_agent(a, targets))
+        (out / ".opencode" / "agents" / a.name).write_text(translate_agent(a))
     for c in commands:
         (out / ".opencode" / "commands" / c.name).write_text(translate_command(c))
 

@@ -1,6 +1,6 @@
 ---
 description: Critiques the UI/UX of a page, component, flow or the current diff against PRODUCT.md and DESIGN.md (scored heuristics, severity, personas, slop patterns). Diagnosis only, never edits.
-mode: all
+mode: subagent
 permission:
   edit: deny
   bash:
@@ -10,7 +10,6 @@ permission:
     "git log*": allow
     "git show*": allow
   webfetch: ask
-  question: allow
   task: deny
 ---
 

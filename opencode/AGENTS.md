@@ -1,6 +1,6 @@
 # AGENTS.md
 
-> Stack-agnostic baseline. Sections marked **(fill in)** are project-specific: complete them once after installing this configuration, or let an agent derive them from the repo. Agents read this file first — keep it accurate.
+> Stack-agnostic baseline. Sections marked **(fill in)** are project-specific: complete them once after installing this configuration, or let `/onboard` derive them from the repo. Agents read this file first — keep it accurate.
 
 ## Project overview (fill in)
 
@@ -48,6 +48,12 @@ Global index: `docs/wiki/_Index.md`
 | `/bug <report>`                              | Investigates and fixes a bug end-to-end: root cause, minimal fix, tests, review                                                                               |
 | `/review-diff [focus]`                       | Token-aware review of the current diff only, with a minimal set of specialist reviewers                                                                       |
 | `/verify [--types]`                          | Runs scoped checks (lint, format, tests, optionally type-check) on changed files only                                                                         |
+| `/commit [hint]`                             | Creates Conventional Commits from the working tree: logical grouping, targeted staging, English, no AI attribution; never pushes                              |
+| `/pr [--create] [--draft] [--base <branch>]` | Drafts a pull request title and description from the current branch (Conventional Commits title, no AI attribution); `--create` opens it with `gh` once the branch is pushed |
+| `/migrate <description\|spec path\|diff>`    | Plans a safe migration, refactor or API/schema change: order, compatibility, rollback, verification gates. Plan only, no edits                                 |
+| `/test-plan <spec path [slice]\|path\|diff>` | Designs the test strategy and edge cases for a spec slice, a file or the diff. Strategy only, no edits                                                        |
+| `/onboard [context]`                         | Fills in the `(fill in)` sections of this file for an existing project from its code and a short interview                                                    |
+| `/wiki-lint [--fix] [folder\|note]`          | Lints `docs/wiki/`: dangling wikilinks, orphans, index drift, frontmatter, naming, stale notes, convention leaks. `--fix` applies safe mechanical fixes only   |
 | `/a11y [--fix] <path\|feature\|diff\|empty>` | Accessibility audit (WCAG 2.2 AA by default, or the project's regulatory reference) with criterion references. Audit-only by default; `--fix` also applies the smallest correct fix per non-conformity, adds tests and runs a review pass |
 | `/keyboard-nav <route\|feature\|diff\|empty>` | Drives a real headless browser (Playwright + axe-core) to audit keyboard navigation at runtime. Report-only. Tooling is installed globally, never as project dependencies |
 | `/critique <path\|feature\|diff\|empty>`     | UI/UX critique (scored heuristics, severity, personas, AI-slop patterns) grounded in `PRODUCT.md` and `DESIGN.md`. Diagnosis only                             |
@@ -134,11 +140,11 @@ After every feature or bug fix, run these two steps **sequentially** before cons
 1. **Tests** — identify modified files, create/update tests (mirroring the source tree), and verify that the targeted tests pass. If several sub-projects are involved, run the relevant suite of each one touched.
 2. **Review** — re-read all modified files (implementation + tests): type consistency, `AGENTS.md` conventions, no regression, business-logic correctness. Return a list of issues or confirm everything is clean.
 
-**Scoped verification only, never a full-suite rerun:** after implementing, or after a background agent (e.g. `spec-implementer`) reports done, verify against the modified files only — targeted tests, linter on the changed files, type-check filtered to the touched paths. Never run the full test suite, a full lint, or a project-wide type-check as part of implementation or review — CI and pre-push hooks already cover the full-repo check, and running it is a major source of unnecessary token spend.
+**Scoped verification only, never a full-suite rerun:** after implementing, or after a background agent or subagent reports done, verify against the modified files only — targeted tests, linter on the changed files, type-check filtered to the touched paths. Never run the full test suite, a full lint, or a project-wide type-check as part of implementation or review — CI and pre-push hooks already cover the full-repo check, and running it is a major source of unnecessary token spend.
 
 ## Git commits
 
-Commits are allowed: create them when the user asks for one, or when the task explicitly includes committing. Never push unless asked. Stage only the files that belong to the change, and keep each commit a single logical change.
+Commits are allowed: create them when the user asks for one, or when the task explicitly includes committing (`/commit` and `/pr` apply the rules below). Never push unless asked. Stage only the files that belong to the change, and keep each commit a single logical change.
 
 ### Format — Conventional Commits 1.0.0
 
