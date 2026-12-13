@@ -6,6 +6,7 @@ Reusable AI-assistant configuration, kept stack-agnostic so it can be dropped in
 | ---------------------------- | ------------------------------------------------------------------------------------ |
 | `claude/`                    | [Claude Code](https://claude.com/claude-code) project configuration — **source of truth** |
 | `opencode/`                  | [OpenCode](https://opencode.ai) clone, **generated** from `claude/` — never edit by hand |
+| `AGENTS.md` / `CLAUDE.md`      | Rules for agents working on this repo (regenerate `opencode/` after every change to `claude/`) |
 | `scripts/generate-opencode.py` | Generator for `opencode/` (`--check` verifies it is up to date)                    |
 
 ## Claude Code
