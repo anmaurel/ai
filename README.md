@@ -9,6 +9,105 @@ Reusable AI-assistant configuration, kept stack-agnostic so it can be dropped in
 | `AGENTS.md` / `CLAUDE.md`      | Rules for agents working on this repo (regenerate `opencode/` after every change to `claude/`) |
 | `scripts/generate-opencode.py` | Generator for `opencode/` (`--check` verifies it is up to date)                    |
 
+## How it works
+
+### From this repo to your project
+
+```mermaid
+flowchart LR
+    SRC["claude/<br/>source of truth"] -->|"generate-opencode.py"| OC["opencode/<br/>generated"]
+    SRC -->|"claude/install.sh"| P1["Your project<br/>Claude Code"]
+    OC -->|"opencode/install.sh"| P2["Your project<br/>OpenCode"]
+    P1 --> F["AGENTS.md to fill in<br/>agents, commands, settings<br/>docs/specs and docs/wiki"]
+    P2 --> F
+```
+
+Edit `claude/` only, regenerate `opencode/`, commit both. Once installed in a project, fill in the `(fill in)` sections of its `AGENTS.md`: every agent reads it to learn the stack, the commands and the conventions.
+
+### What lands in your project
+
+```mermaid
+flowchart TB
+    A["AGENTS.md<br/>stack, commands, conventions"] --> C["Commands<br/>/spec /bug /wiki ..."]
+    C -->|"launch"| AG["Agents<br/>orchestrators and specialists"]
+    AG -->|"read"| W["docs/wiki/<br/>permanent knowledge"]
+    AG -->|"read and write"| S["docs/specs/<br/>task-level specs"]
+    AG -->|"edit and test"| CODE["Your code"]
+    ST["settings.json or opencode.json<br/>permissions"] -.->|"guard"| AG
+```
+
+- **`AGENTS.md`**: the single entry point. Agents never hardcode a stack; they read the commands and conventions from it.
+- **`docs/wiki/`**: permanent knowledge (features, APIs, architecture, ADRs), fed by `/wiki`, `/autoresearch` and `/contract`.
+- **`docs/specs/`**: one ephemeral spec per task, created by `/spec`, consumed by `/implement-spec`.
+- **Permissions**: read-only git, commits allowed, push and destructive commands denied.
+
+### Typical workflow
+
+```mermaid
+flowchart TD
+    START(["New project"]) --> SP["/start-project<br/>rough requirements"]
+    SP --> WIKI
+    DOC(["Existing docs, URL, topic"]) --> WI["/wiki or /autoresearch"]
+    WI --> WIKI[("docs/wiki/")]
+    WIKI --> SPEC["/spec description or ticket"]
+    SPEC --> DRAFT["docs/specs/slug.md<br/>status: draft"]
+    DRAFT --> REVIEW{"You review"}
+    REVIEW -->|"edit the spec"| DRAFT
+    REVIEW -->|"status: ready"| IMPL["/implement-spec path"]
+    IMPL --> TDD["TDD in slices<br/>RED, GREEN, REFACTOR"]
+    TDD --> VER["/verify<br/>scoped checks only"]
+    VER --> REV["/review-diff<br/>minimal reviewer set"]
+    REV --> DONE["status: done"]
+    DONE --> COMMIT(["Commit<br/>Conventional Commits"])
+
+    BUG(["Bug report"]) --> BF["/bug<br/>root cause, fix, tests, review"]
+    BF --> COMMIT
+
+    UI(["UI work"]) -.-> UIC["/a11y, /keyboard-nav, /critique"]
+    UIC -.-> REV
+```
+
+1. **Capture knowledge**: `/start-project` for a new project, or `/wiki` and `/autoresearch` to feed `docs/wiki/`.
+2. **Specify**: `/spec "add order export"` (or a ticket reference) writes `docs/specs/add-order-export.md` with acceptance criteria, files, tests and implementation slices. Status starts at `draft`.
+3. **Review the spec** yourself, adjust it, then set `status: ready`.
+4. **Implement**: `/implement-spec docs/specs/add-order-export.md` sets `in-progress`, implements slice by slice with TDD (in parallel when slices do not share files), then sets `done`.
+5. **Check**: `/verify` runs lint, format and tests on the changed files only; `/review-diff` reviews the diff with only the specialists it needs.
+6. **Commit** when you ask for it: Conventional Commits, in English, no AI attribution.
+
+For a bug, skip the spec: `/bug "<report>"` finds the root cause, applies the smallest fix, adds a test and runs a review. For UI work, `/a11y [--fix]`, `/keyboard-nav` and `/critique` audit accessibility, runtime keyboard navigation and UX; `/design-init` creates `PRODUCT.md` and `DESIGN.md` that they use as reference.
+
+### Spec lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> draft: /spec
+    draft --> draft: you edit
+    draft --> ready: you approve
+    ready --> in_progress: /implement-spec
+    in_progress --> done: scoped verification passes
+    done --> [*]
+```
+
+### Agent orchestration
+
+```mermaid
+flowchart LR
+    SI["spec-implementer"] --> SL["spec-slicer"]
+    SI --> TI["tdd-implementer<br/>one per slice"]
+    SI --> DP["diff-preparer"]
+    DP --> RV
+    SI --> RV["Reviewers<br/>product, code, security,<br/>accessibility, design,<br/>performance, dependency, docs"]
+    SW["spec-writer"] --> SL
+    SW --> RV
+    DR["diff-reviewer"] --> DP
+    DR --> RV
+    BF["bug-fixer"] --> RV
+    AF["a11y-fixer"] --> AA["a11y-auditor"]
+    AF --> RV
+```
+
+Orchestrators pick reviewers from the triggers present in the diff and never run more than a handful at once; reviewers are read-only and only see changed files.
+
 ## Claude Code
 
 `claude/` mirrors the root of a project:
