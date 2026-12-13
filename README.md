@@ -29,14 +29,15 @@ Edit `claude/` only, regenerate `opencode/`, commit both. Once installed in a pr
 ```mermaid
 flowchart TB
     A["AGENTS.md<br/>stack, commands, conventions"] --> C["Commands<br/>/spec /bug /wiki ..."]
-    C -->|"launch"| AG["Agents<br/>orchestrators and specialists"]
-    AG -->|"read"| W["docs/wiki/<br/>permanent knowledge"]
-    AG -->|"read and write"| S["docs/specs/<br/>task-level specs"]
-    AG -->|"edit and test"| CODE["Your code"]
-    ST["settings.json or opencode.json<br/>permissions"] -.->|"guard"| AG
+    C -->|"read"| W["docs/wiki/<br/>permanent knowledge"]
+    C -->|"read and write"| S["docs/specs/<br/>task-level specs"]
+    C -->|"edit and test"| CODE["Your code"]
+    C -->|"launch"| AG["Specialist agents<br/>reviewers, auditors, planners"]
+    AG -->|"report back"| C
+    ST["settings.json or opencode.json<br/>permissions"] -.->|"guard"| C
 ```
 
-- **`AGENTS.md`**: the single entry point. Agents never hardcode a stack; they read the commands and conventions from it.
+- **`AGENTS.md`**: the single entry point. Commands and agents never hardcode a stack; they read the commands and conventions from it.
 - **`docs/wiki/`**: permanent knowledge (features, APIs, architecture, ADRs), fed by `/wiki`, `/autoresearch` and `/contract`.
 - **`docs/specs/`**: one ephemeral spec per task, created by `/spec`, consumed by `/implement-spec`.
 - **Permissions**: read-only git, commits allowed, push and destructive commands denied.
@@ -97,18 +98,29 @@ flowchart LR
     IS["/implement-spec"] --> SL["spec-slicer"]
     IS --> TI["tdd-implementer<br/>one per slice"]
     IS --> DP["diff-preparer"]
+    IS --> TS["test-strategist"]
+    IS --> MP["migration-planner"]
+    IS --> RV["Reviewers, picked by trigger<br/>product, architecture, api-contract,<br/>security, accessibility, design,<br/>performance, dependency, docs, code"]
     DP --> RV
-    IS --> RV["Reviewers<br/>product, code, security,<br/>accessibility, design,<br/>performance, dependency, docs"]
     SP["/spec"] --> SL
+    SP --> TS
+    SP --> MP
     SP --> RV
+    SJ["/start-project"] --> SL
+    SJ --> MP
+    SJ --> RV
     RD["/review-diff"] --> DP
     RD --> RV
-    BG["/bug"] --> RV
+    BG["/bug"] --> CR["code-reviewer"]
     AY["/a11y"] --> AA["a11y-auditor"]
-    AY --> RV
+    AY --> AR["accessibility-reviewer"]
+    MG["/migrate"] --> MP
+    TP["/test-plan"] --> TS
+    KN["/keyboard-nav"] --> KA["keyboard-nav-auditor"]
+    CT["/critique"] --> DC["design-critic"]
 ```
 
-Each command runs in your session and orchestrates the specialists it needs; it picks reviewers from the triggers present in the diff and never runs more than a handful at once. Specialists are read-only (except `tdd-implementer`), only see what the command hands them, and return a report.
+Each command runs in your session and orchestrates the specialists it needs; it picks reviewers from the triggers present in the diff and never runs more than a handful at once. Specialists are read-only (except `tdd-implementer`), only see what the command hands them, and return a report. Commands without an arrow (`/wiki`, `/autoresearch`, `/contract`, `/onboard`, `/design-init`, `/verify`, `/wiki-lint`, `/commit`, `/pr`) do their work themselves, using `Explore` for broad searches.
 
 ## Claude Code
 
