@@ -48,13 +48,12 @@ Global index: `docs/wiki/_Index.md`
 | `/bug <report>`                              | Investigates and fixes a bug end-to-end: root cause, minimal fix, tests, review                                                                               |
 | `/review-diff [focus]`                       | Token-aware review of the current diff only, with a minimal set of specialist reviewers                                                                       |
 | `/verify [--types]`                          | Runs scoped checks (lint, format, tests, optionally type-check) on changed files only                                                                         |
-| `/a11y <path\|feature\|diff\|empty>`         | Accessibility audit (WCAG 2.2 AA by default) with criterion references. Audit-only                                                                            |
-| `/a11y-fix <path\|feature\|diff\|empty>`     | Same audit, then applies the smallest correct fix per non-conformity, adds tests, runs a review pass                                                          |
+| `/a11y [--fix] <path\|feature\|diff\|empty>` | Accessibility audit (WCAG 2.2 AA by default, or the project's regulatory reference) with criterion references. Audit-only by default; `--fix` also applies the smallest correct fix per non-conformity, adds tests and runs a review pass |
 | `/keyboard-nav <route\|feature\|diff\|empty>` | Drives a real headless browser (Playwright + axe-core) to audit keyboard navigation at runtime. Report-only. Tooling is installed globally, never as project dependencies |
 | `/critique <path\|feature\|diff\|empty>`     | UI/UX critique (scored heuristics, severity, personas, AI-slop patterns) grounded in `PRODUCT.md` and `DESIGN.md`. Diagnosis only                             |
 | `/design-init [context]`                     | Creates or updates `PRODUCT.md` (product truth) and `DESIGN.md` (the visual system as it exists) from the code and a short interview                         |
 
-UI-related commands (`/a11y`, `/a11y-fix`, `/keyboard-nav`, `/critique`, `/design-init`) only make sense for projects with a user interface.
+UI-related commands (`/a11y`, `/keyboard-nav`, `/critique`, `/design-init`) only make sense for projects with a user interface.
 
 ## Spec system
 

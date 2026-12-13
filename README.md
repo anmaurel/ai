@@ -45,8 +45,7 @@ Existing files are skipped, never overwritten. Then fill in the `(fill in)` sect
 | `/bug`             | `bug-fixer`            | Root-cause analysis, minimal fix, tests, review                      |
 | `/review-diff`     | `diff-reviewer`        | Review of the current diff with a minimal set of specialist reviewers|
 | `/verify`          | —                      | Scoped lint/format/test checks on changed files only                 |
-| `/a11y`            | `a11y-auditor`         | Accessibility audit (WCAG 2.2 AA, or the project's regulatory reference) |
-| `/a11y-fix`        | `a11y-fixer`           | Audit, then fix, test and review                                     |
+| `/a11y [--fix]`    | `a11y-auditor` / `a11y-fixer` | Accessibility audit (WCAG 2.2 AA, or the project's regulatory reference); `--fix` also fixes, tests and reviews |
 | `/keyboard-nav`    | `keyboard-nav-auditor` | Runtime keyboard-navigation audit with Playwright + axe-core         |
 | `/critique`        | `design-critic`        | UI/UX critique grounded in `PRODUCT.md` / `DESIGN.md`                |
 | `/design-init`     | —                      | Create or update `PRODUCT.md` and `DESIGN.md`                        |
