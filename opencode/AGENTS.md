@@ -61,6 +61,19 @@ Global index: `docs/wiki/_Index.md`
 
 UI-related commands (`/a11y`, `/keyboard-nav`, `/critique`, `/design-init`) only make sense for projects with a user interface.
 
+## Skills
+
+Shared conventions live in `.claude/skills/` and are loaded by the commands and agents that need them. The sections below are the short version; the skill has the full rules.
+
+| Skill                  | Holds                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------- |
+| `wiki-conventions`     | Wiki note rules, folders, templates, frontmatter, ADRs, index, pre-delivery checklist        |
+| `spec-format`          | Spec format, status lifecycle, acceptance criteria, slices, specialist report headings       |
+| `conventional-commits` | Commit message and pull request title format, no AI attribution                              |
+| `wcag-reference`       | Accessibility reference standard, citation and severity rules, per-area checklist            |
+
+If a rule in this file differs from a skill, this file wins: it is the project's own.
+
 ## Spec system
 
 Specs live in `docs/specs/`. They are ephemeral task-level documents (one per feature/task), complementary to the wiki. The wiki is permanent knowledge; specs drive implementation.

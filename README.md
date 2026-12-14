@@ -34,10 +34,13 @@ flowchart TB
     C -->|"edit and test"| CODE["Your code"]
     C -->|"launch"| AG["Specialist agents<br/>reviewers, auditors, planners"]
     AG -->|"report back"| C
+    C -->|"load"| SK["Skills<br/>shared conventions and references"]
+    AG -.->|"preload"| SK
     ST["settings.json or opencode.json<br/>permissions"] -.->|"guard"| C
 ```
 
 - **`AGENTS.md`**: the single entry point. Commands and agents never hardcode a stack; they read the commands and conventions from it.
+- **Skills**: the conventions that several commands and agents share (wiki, specs, commits, accessibility), written once and loaded on demand.
 - **`docs/wiki/`**: permanent knowledge (features, APIs, architecture, ADRs), fed by `/wiki`, `/autoresearch` and `/contract`.
 - **`docs/specs/`**: one ephemeral spec per task, created by `/spec`, consumed by `/implement-spec`.
 - **Permissions**: read-only git, commits allowed, push and destructive commands denied.
@@ -134,7 +137,8 @@ claude/
 ├── .claude/
 │   ├── settings.json          # generic permissions (read-only git, deny destructive commands and pushes; commits allowed without AI attribution)
 │   ├── commands/              # slash commands
-│   └── agents/                # sub-agents
+│   ├── agents/                # sub-agents
+│   └── skills/                # shared knowledge (conventions, references)
 └── docs/
     ├── specs/_template.md     # spec template
     └── wiki/                  # knowledge base skeleton (index + note templates)
@@ -176,10 +180,22 @@ The reviewers (`product`, `architecture`, `api-contract`, `security`, `accessibi
 
 UI-related commands only apply to projects with a user interface.
 
+### Skills
+
+A skill is a folder `.claude/skills/<name>/SKILL.md` that holds knowledge several commands and agents need. It is written once, so `/wiki` and `/wiki-lint` cannot drift apart. The skills are hidden from the `/` menu (`user-invocable: false`) and loaded by name: a command says "load the `x` skill", and an agent lists it in `skills:` so that its content is injected when the agent starts.
+
+| Skill                 | Holds                                                                                                          | Used by                                                                                  |
+| --------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `wiki-conventions`    | Mandatory note rules, folder and template per type, frontmatter, ADRs, index, how to read the wiki, checklist  | `/wiki`, `/autoresearch`, `/contract`, `/spec`, `/start-project`, `/wiki-lint`          |
+| `spec-format`         | Spec template rules, status lifecycle, acceptance criteria, slices, ownership table, specialist report headings | `/spec`, `/start-project`, `/implement-spec`                                             |
+| `conventional-commits`| Commit and pull request title format, English, no AI attribution                                               | `/commit`, `/pr`, `/onboard`                                                             |
+| `wcag-reference`      | Reference standard choice, citation and severity rules; the per-area checklist is a supporting file read only for a full audit | `/a11y`, `a11y-auditor`                                                                  |
+
 ### Design choices
 
 - **No stack assumptions.** Tooling commands come from the "Development commands" section of `AGENTS.md`; agents never hardcode a package manager, framework or linter.
 - **Commands orchestrate, agents are narrow specialists.** A command holds the workflow, the rules and the report format, runs in your session, writes the files and launches the specialists it needs. An agent does one job (review, audit, plan, slice, implement one slice), carries its own tools and permission scope, and returns a report. This is the layout of Anthropic's own plugins (`feature-dev`, `code-review`).
+- **Shared knowledge lives in skills.** A rule that two commands or agents both need (the wiki conventions, the spec format, the commit format, the accessibility checklist) is written once in a skill instead of being copied. Workflows stay in commands, because a skill the model may trigger on its own is the wrong place for a step-by-step procedure with side effects. A skill costs tokens every time it loads (its description is always in the listing, its body at each use), so it only holds what its users always need: bulky material goes in a supporting file that is read on demand, and agents launched in batches (the reviewers) do not preload skills. A skill is not allowed to share its name with a command, and the generator rejects a skill reference that points to nothing.
 - **The command talks to you.** A Claude Code subagent cannot ask the user questions, so a command never delegates its whole workflow to a subagent: it asks with `AskUserQuestion` itself (at most 4 questions per round, likely answer first), and a specialist that is blocked reports it under "Decision needed" instead of asking. `scripts/generate-opencode.py` rejects a command that declares `agent:`, `context:` or `interactive:`.
 - **Scoped verification.** Agents verify changed files only and never run full suites, linters or type-checks; CI covers the full run.
 - **Commits allowed, Conventional Commits, no AI attribution.** `git add`/`git commit` are allowed; `AGENTS.md` requires [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) messages and forbids any mention of Claude or another model. `settings.json` also sets `attribution` to empty strings so Claude Code appends no `Co-Authored-By` trailer to commits nor "Generated with" line to PR descriptions. `git push` and `git reset --hard` stay denied; remove those entries if you prefer otherwise. `/commit` and `/pr` never push: with `--create`, `/pr` stops and asks you to push the branch first.
@@ -201,7 +217,7 @@ Install it the same way (existing files are skipped):
 ./opencode/install.sh /path/to/your/project
 ```
 
-It installs `.opencode/agents/`, `.opencode/commands/`, `opencode.json`, `AGENTS.md` and the `docs/` skeleton (OpenCode reads `AGENTS.md` natively, so `CLAUDE.md` is not copied).
+It installs `.opencode/agents/`, `.opencode/commands/`, `.opencode/skills/`, `opencode.json`, `AGENTS.md` and the `docs/` skeleton (OpenCode reads `AGENTS.md` natively, so `CLAUDE.md` is not copied).
 
 ### Translation rules
 
@@ -209,6 +225,8 @@ It installs `.opencode/agents/`, `.opencode/commands/`, `opencode.json`, `AGENTS
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------ |
 | `name:` frontmatter                       | dropped (the file name is the agent id)                                                          |
 | `tools:` list                             | `permission:` — `edit` deny if the agent has no `Write`/`Edit`, `bash` ask + read-only git allowed, `webfetch`/`websearch` ask |
+| skill `.claude/skills/<name>/SKILL.md`    | `.opencode/skills/<name>/SKILL.md`, frontmatter reduced to `name` and `description`, supporting files copied |
+| `skills:` in an agent                     | no preload in OpenCode: a line at the top of the agent asks it to load the skills with the `skill` tool |
 | `Agent(a, b)` in `tools:`                 | `permission.task` allow-list (`"*": deny` + one entry per agent); `task: deny` for leaf agents   |
 | agent                                     | `mode: subagent`                                                                                 |
 | command (workflow in the main session)    | command in the default agent; its edits fall under the global `opencode.json` `edit` rules, the per-agent edit scopes of the old design have no equivalent |
@@ -218,4 +236,4 @@ It installs `.opencode/agents/`, `.opencode/commands/`, `opencode.json`, `AGENTS
 | `argument-hint` frontmatter               | dropped                                                                                          |
 | `allowed-tools`, `model`, `disable-model-invocation` command frontmatter | not used by this configuration, and dropped if added |
 
-Tested against OpenCode 2.4.3: all agents load (`opencode debug agents`) with the expected permissions.
+Tested against OpenCode 2.4.3: all agents load (`opencode debug agents`) with the expected permissions. The skills follow the documented OpenCode layout (`.opencode/skills/<name>/SKILL.md`) but have not been loaded in a real OpenCode session yet.

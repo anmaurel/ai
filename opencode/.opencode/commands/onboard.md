@@ -38,7 +38,7 @@ Only `AGENTS.md` at the repo root may be written; never edit any other file. Use
 5. **Write**:
    - replace the placeholders of each `(fill in)` section; drop the `(fill in)` marker from a heading once its section is complete, and keep it, with `TODO:` lines, on any section that is still incomplete
    - `Issue tracker integration` and `Code intelligence`: fill them in when there is evidence or an answer; delete one only when the user confirms it does not apply
-   - if the project uses a commit format other than Conventional Commits, do not rewrite the `Git commits` section silently: list it under decisions needed
+   - if the project uses a commit format other than the one in the `conventional-commits` skill, do not rewrite the `Git commits` section silently: list it under decisions needed
 
 ## Final report
 

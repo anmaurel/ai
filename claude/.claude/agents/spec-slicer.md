@@ -12,7 +12,7 @@ Stay concise and token-efficient. Use only the provided spec/context unless expl
 
 Return:
 
-- Ordered slice list with unique IDs.
+- Ordered slice list with unique IDs, as a table: ID, scope, depends on, parallel group, suggested agent(s), likely files.
 - Acceptance criteria per slice.
 - Likely files or directories per slice.
 - Dependencies between slices.

@@ -58,7 +58,7 @@ If this repository is itself the provider, treat the consuming codebase the same
    - **Raw notes / citations**: what was verified by directly reading source (provider code, git log) vs what is inferred from ticket/doc text — be explicit about which is which.
    - Status: `draft` unless every field and endpoint is confirmed by already-merged code on both sides.
 
-6. **Apply wiki conventions strictly** (same as `/wiki`): no personal names, no issue-tracker/ticket references anywhere in the note (content, tags, metadata, citations — rephrase citations without naming their author or the ticket), `[[wikilink]]` internal links only, lowercase-hyphenated filename.
+6. **Apply the `wiki-conventions` skill strictly** (same as `/wiki`): no personal names, no ticket references, `[[wikilink]]` internal links only, lowercase-hyphenated filename, and its pre-delivery checklist.
 
 7. **Link and index.**
    - Update `docs/wiki/_Index.md` ("Recent notes", today's date, one-line description with keywords).

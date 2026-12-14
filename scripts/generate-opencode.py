@@ -23,8 +23,14 @@ SKIP_COPY = {"CLAUDE.md", "settings.json"}
 
 FORBIDDEN_COMMAND_KEYS = ("agent", "context", "interactive")
 
+SKILL_NAME = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+SKILL_REFERENCE = re.compile(r"`([a-z0-9]+(?:-[a-z0-9]+)*)` skill\b")
+SKILL_DESCRIPTION_LIMIT = 1536
+SKILL_LINE_LIMIT = 500
+
 BODY_REPLACEMENTS = [
     ("Claude Code native tools", "OpenCode native tools"),
+    (".claude/skills/", ".opencode/skills/"),
     ("`Agent(Explore)`", "the `explore` subagent"),
     ("Launch exactly one sub-agent with the Agent tool", "Launch exactly one subagent with the task tool"),
     ("`Explore` subagent", "`explore` subagent"),
@@ -102,9 +108,14 @@ def lc(name):
     return name.lower()
 
 
+def parse_list(value):
+    return [v.strip() for v in value.strip().strip("[]").split(",") if v.strip()]
+
+
 def translate_agent(path):
     fm, body = split_frontmatter(path.read_text())
     name = fm["name"]
+    skills = parse_list(fm.get("skills", ""))
     plain, tasks = parse_tools(fm.get("tools", ""))
 
     perm = {}
@@ -143,7 +154,11 @@ def translate_agent(path):
     front = ["---", f"description: {fm['description']}", "mode: subagent", "permission:"]
     front.extend(yaml_map(perm, 1))
     front.append("---")
-    return "\n".join(front) + "\n" + translate_body(body)
+    preamble = ""
+    if skills:
+        names = ", ".join(f"`{s}`" for s in skills)
+        preamble = f"Before starting, load these skills with the skill tool: {names}.\n"
+    return "\n".join(front) + "\n" + preamble + translate_body(body)
 
 
 def validate_command(path, fm):
@@ -159,6 +174,60 @@ def validate_command(path, fm):
         errors.append("must declare `description`")
     if errors:
         sys.exit(f"claude/.claude/commands/{path.name}: " + "; ".join(errors))
+
+
+def validate_skill(directory, command_names):
+    path = directory / "SKILL.md"
+    where = f"claude/.claude/skills/{directory.name}"
+    if not path.is_file():
+        sys.exit(f"{where}: missing SKILL.md")
+    text = path.read_text()
+    fm, _ = split_frontmatter(text)
+    errors = []
+    if not SKILL_NAME.match(directory.name) or len(directory.name) > 64:
+        errors.append("the directory name must be lowercase kebab-case, at most 64 characters")
+    if fm.get("name") != directory.name:
+        errors.append("`name` must equal the directory name")
+    if not fm.get("description"):
+        errors.append("must declare `description`")
+    elif len(fm["description"]) > SKILL_DESCRIPTION_LIMIT:
+        errors.append(f"`description` is longer than {SKILL_DESCRIPTION_LIMIT} characters")
+    if len(text.splitlines()) > SKILL_LINE_LIMIT:
+        errors.append(f"SKILL.md is longer than {SKILL_LINE_LIMIT} lines: move details into supporting files")
+    if directory.name in command_names:
+        errors.append("a skill must not share its name with a command, because both are invoked as /<name>")
+    if errors:
+        sys.exit(f"{where}: " + "; ".join(errors))
+
+
+def validate_skill_references(skill_names, commands, agents, skills):
+    for path in [*commands, *agents, *(s / "SKILL.md" for s in skills)]:
+        text = path.read_text()
+        fm, _ = split_frontmatter(text)
+        referenced = set(SKILL_REFERENCE.findall(text)) | set(parse_list(fm.get("skills", "")))
+        unknown = sorted(referenced - skill_names)
+        if unknown:
+            sys.exit(f"{path.relative_to(ROOT)}: references unknown skill(s) " + ", ".join(unknown))
+
+
+def translate_skill(path):
+    fm, body = split_frontmatter(path.read_text())
+    front = ["---", f"name: {fm['name']}", f"description: {fm['description']}", "---"]
+    return "\n".join(front) + "\n" + translate_body(body)
+
+
+def copy_skill(src_dir, dst_dir):
+    for f in sorted(src_dir.rglob("*")):
+        if f.is_dir():
+            continue
+        dest = dst_dir / f.relative_to(src_dir)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if f == src_dir / "SKILL.md":
+            dest.write_text(translate_skill(f))
+        elif f.suffix == ".md":
+            dest.write_text(translate_body(f.read_text()))
+        else:
+            shutil.copy2(f, dest)
 
 
 def translate_command(path):
@@ -199,14 +268,22 @@ def build_permissions(settings):
 
 def generate(out):
     commands = sorted((SRC / ".claude" / "commands").glob("*.md"))
+    agents = sorted((SRC / ".claude" / "agents").glob("*.md"))
+    skills_root = SRC / ".claude" / "skills"
+    skills = sorted(d for d in skills_root.iterdir() if d.is_dir()) if skills_root.is_dir() else []
     for c in commands:
         fm, _ = split_frontmatter(c.read_text())
         validate_command(c, fm)
+    for s in skills:
+        validate_skill(s, {c.stem for c in commands})
+    validate_skill_references({s.name for s in skills}, commands, agents, skills)
 
     (out / ".opencode" / "agents").mkdir(parents=True)
     (out / ".opencode" / "commands").mkdir(parents=True)
-    for a in sorted((SRC / ".claude" / "agents").glob("*.md")):
+    for a in agents:
         (out / ".opencode" / "agents" / a.name).write_text(translate_agent(a))
+    for s in skills:
+        copy_skill(s, out / ".opencode" / "skills" / s.name)
     for c in commands:
         (out / ".opencode" / "commands" / c.name).write_text(translate_command(c))
 

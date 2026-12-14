@@ -13,7 +13,7 @@ The arguments above give an optional scope (a folder or a note under `docs/wiki/
 
 ## Operating rules
 
-- Read `AGENTS.md` first (wiki conventions), then `docs/wiki/_Index.md` and the matching file in `docs/wiki/Templates/` when you need a note's expected shape.
+- Load the `wiki-conventions` skill and read `AGENTS.md` first (wiki conventions), then `docs/wiki/_Index.md` and the matching file in `docs/wiki/Templates/` when you need a note's expected shape.
 - If `docs/wiki/` does not exist, or holds nothing besides `_Index.md` and `Templates/`, report "Nothing to lint" and stop.
 - **Report only, unless `--fix` is present.** Without it, edit nothing.
 - Edit only inside `docs/wiki/`. Never touch `Templates/`. Never delete or rename a note, and never rewrite note content beyond the safe fixes listed below.
@@ -32,8 +32,8 @@ Note name = file name without `.md`. Wikilinks carry no path, so a note name mus
    - a note missing from the `Recent notes` table of `_Index.md` (fixable)
    - an index row pointing to a note that does not exist (blocking)
    - a `Topics to document` entry that now has a note (fixable)
-6. **Frontmatter**: every note has frontmatter with the fields of its template (`title`, `date`, `tags`, `type`, `status`, plus `source` except for ADRs). `type` matches the folder (`api` → `api`, `features` → `feature`, `architecture` → `architecture`, `decisions` → `decision`). `status` is one of the template's values (ADRs: `draft | accepted | rejected | superseded`; others: `current | draft | deprecated | superseded`). `date` is a real `YYYY-MM-DD`. A missing or invalid field is blocking.
-7. **Naming**: lowercase words separated by hyphens. ADR files are `adr-NNN-<slug>.md` with a unique NNN matching the `ADR-NNN` in the title; gaps in the numbering are non-blocking.
+6. **Frontmatter**: every note has the frontmatter fields, the `type` matching its folder and the `status` values that the `wiki-conventions` skill defines, with `date` a real `YYYY-MM-DD`. A missing or invalid field is blocking.
+7. **Naming**: file names follow the `wiki-conventions` skill. ADR files are `adr-NNN-<slug>.md` with a unique NNN matching the `ADR-NNN` in the title; gaps in the numbering are non-blocking.
 8. **Supersession**: a note with `status: superseded` must link to its replacement. Notes linking to a superseded note are non-blocking findings ("links to superseded note, consider the replacement").
 9. **Stale notes**: `draft` notes older than 90 days (compare `date` with today's date) and notes with `status: deprecated` still linked from current notes. Non-blocking.
 10. **Template residue**: leftover placeholders such as `YYYY-MM-DD`, `ADR-NNN`, `title: ''`, `path/to/module/` in a real note. Blocking for `title` and `date`, non-blocking otherwise. Deliberately minimal stub notes are not a finding.

@@ -12,6 +12,7 @@ If the arguments do not end with `.md`, explain that spec creation uses `/spec <
 
 ## Operating rules
 
+- Load the `spec-format` skill (status lifecycle, slices, ownership table, specialist report headings).
 - Use OpenCode native tools first: `grep`, `read`, subagents, and targeted `bash` only for verification commands.
 - Read the spec fully before editing.
 - Read `AGENTS.md` or equivalent repo instructions if present. If absent, infer conventions from nearby code and mention the gap in the final report.
@@ -37,23 +38,11 @@ If the arguments do not end with `.md`, explain that spec creation uses `/spec <
 
 ## Standard subagent output
 
-All review/planning subagents must answer with these headings only:
-
-- Blocking
-- Non-blocking
-- Tests to add
-- Decision needed
-
-Implementation subagents additionally include changed files and verification commands.
+Every review or planning subagent answers with the specialist report headings of the `spec-format` skill; implementation subagents also list the changed files and the verification commands. Tell each one so in its prompt.
 
 ## Anti-conflict rule
 
-Before launching multiple `tdd-implementer` agents, produce a work ownership table:
-
-| Slice | Files owned | Tests owned | Dependencies | Parallel batch |
-| ----- | ----------- | ----------- | ------------ | -------------- |
-
-If two slices touch the same file or test file, do not parallelize them; run sequentially or keep the overlapping edit in the primary session.
+Before launching several `tdd-implementer` agents, produce the ownership table defined by the `spec-format` skill. If two slices touch the same file or test file, do not parallelize them: run them sequentially or keep the overlapping edit in the primary session.
 
 ## Workflow
 
