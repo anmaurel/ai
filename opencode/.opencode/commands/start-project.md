@@ -37,14 +37,9 @@ Produce clear documentation that can drive later implementation: product scope, 
 - Skip specialist agents when their trigger is absent.
 - Prefer asking the user targeted questions over sending vague prompts to many agents.
 
-## Standard subagent output
+## Conventions
 
-All review/planning subagents must answer with these headings only:
-
-- Blocking
-- Non-blocking
-- Tests to add
-- Decision needed
+Load the `spec-format` skill (specs, slices, specialist report headings) and the `wiki-conventions` skill (wiki notes) before writing. Every review or planning subagent answers with the specialist report headings of `spec-format`; tell each one so in its prompt.
 
 ## Workflow
 

@@ -10,15 +10,9 @@ Ask the user directly with the question tool only when you are blocked or when t
 
 Conduct autonomous technical research on the topic provided by the arguments above and produce structured notes in `docs/wiki/`.
 
-## Mandatory conventions
+## Conventions
 
-These rules apply to **every** note produced, without exception:
-
-- **No personal names** (developers, POs, analysts, authors) — not in content, tags, metadata, or citations
-- **No issue tracker references** or ticket identifiers — anywhere in the note
-- Useful technical citations are kept but rephrased without naming their author
-- Internal links: always `[[filename]]` wikilinks, never relative Markdown paths
-- File naming: lowercase, hyphens (`state-management.md`, `api-clients.md`)
+Load the `wiki-conventions` skill first and apply it to every note produced: mandatory rules (no personal names, no ticket references, wikilinks, file naming), frontmatter, ADRs, index and pre-delivery checklist.
 
 ## Steps
 
@@ -104,30 +98,15 @@ Link back to the main note via `[[wikilink]]`.
 
 ### 9. ADR — conditional
 
-Create an ADR in `docs/wiki/decisions/adr-<NNN>-<slug>.md` **only if** the research concludes with one of these outcomes:
-
-- Adoption of a new library or tool replacing an existing one
-- Explicit rejection of an approach documented as an alternative
-- Decided migration from one pattern to another
-
-**Do not create an ADR for**: knowledge updates, exploratory research without an actionable conclusion, confirmations of existing practices, comparisons without a decision.
-
-The NNN number follows the last ADR in `docs/wiki/decisions/`. Use the `docs/wiki/Templates/decision-note.md` template.
+Create an ADR in `docs/wiki/decisions/` **only** when the research concludes with a decision, as the `wiki-conventions` skill defines it (adoption replacing an existing tool, explicit rejection of an alternative, decided migration). Use `docs/wiki/Templates/decision-note.md`. A knowledge update, an exploration without an actionable conclusion, a confirmation of current practice or a comparison without a decision gets no ADR.
 
 ### 10. Update `docs/wiki/_Index.md`
 
-Add the note under **"Recent notes"** with today's date, title, and keywords.
-If the topic was listed under "Topics to document", remove it from that section.
+Add the note under "Recent notes" and clean "Topics to document", as the `wiki-conventions` skill describes.
 
 ### 11. Pre-delivery verification
 
-Check that all produced notes comply with:
-
-- No personal names (developer, PO, analyst, source author)
-- No issue tracker references or ticket identifiers
-- All internal links are `[[wikilink]]` format, not relative Markdown paths
-
-Fix any violations before reporting.
+Run the pre-delivery checklist of the `wiki-conventions` skill on every produced note and fix any violation before reporting.
 
 ### 12. Report
 

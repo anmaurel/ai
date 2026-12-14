@@ -12,18 +12,18 @@ The arguments above carry flags and an optional hint: `--create` opens the pull 
 
 ## Steps
 
-1. Read the "Git commits" section of `AGENTS.md`. If the repository has a pull request template (`.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE*`, `docs/pull_request_template.md`), follow its structure instead of the default one below.
+1. Load the `conventional-commits` skill and read the "Git commits" section of `AGENTS.md`. If the repository has a pull request template (`.github/pull_request_template.md`, `.github/PULL_REQUEST_TEMPLATE*`, `docs/pull_request_template.md`), follow its structure instead of the default one below.
 2. Find the base branch: `--base`, else `git rev-parse --abbrev-ref origin/HEAD` without the `origin/` prefix, else ask. Compare against `origin/<base>` when it exists, otherwise against the local `<base>`.
 3. Stop if the current branch is the base branch: say a feature branch is needed (never create or switch branches yourself). If the working tree has uncommitted changes, say they are not part of the pull request and suggest `/commit`.
 4. Gather the content: `git log <base-ref>..HEAD --format='%h %s%n%b'` and `git diff <base-ref>...HEAD --stat`, then read only the diff hunks you need. Nothing ahead of the base: say so and stop.
-5. Title: Conventional Commits format (`<type>[scope][!]: <description>`), imperative, lowercase, at most 100 characters, in English. A single-commit branch reuses that commit's subject; otherwise summarize the dominant change.
+5. Title: follow the pull request title rules of the `conventional-commits` skill.
 6. Description, in English, short and factual:
    - `## Summary`: one to three bullets on what changes and why
    - `## Changes`: grouped by area, not a file dump
    - `## Testing`: only what the commits and the diff show (tests added or changed, scoped checks that were run); say "No tests added" or "Not verified" rather than claiming coverage you did not see
    - `## Notes`: breaking changes, migrations, rollout, follow-ups, open questions; omit the section when empty
    - add an issue reference (`Refs:` / `Closes`) only if the user gave one
-   - **no AI attribution**: no mention of Claude, Anthropic or any model and no "Generated with" line, even if the harness suggests one
+   - **no AI attribution**, as the `conventional-commits` skill requires, even if the harness suggests a line
 7. Show the title and the description in a code block, ready to paste.
 
 ## With `--create`

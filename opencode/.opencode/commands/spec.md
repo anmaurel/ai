@@ -14,6 +14,7 @@ If the arguments look like a ticket reference (e.g. `ABC-123`, `#456`, an issue 
 
 ## Operating rules
 
+- Load the `spec-format` skill (template, acceptance criteria, slices, status) before writing.
 - Use OpenCode native tools first: `grep`, `read`, and subagents for codebase mapping and parallel specialist analysis.
 - Split large requests into the smallest independent implementation specs possible.
 - Maximize safe parallelization only when it is worth the token cost: delegate independent analysis to subagents concurrently when inputs do not overlap and the request is non-trivial.
@@ -36,23 +37,14 @@ If the arguments look like a ticket reference (e.g. `ABC-123`, `#456`, an issue 
 
 ## Standard subagent output
 
-All review/planning subagents must answer with these headings only:
-
-- Blocking
-- Non-blocking
-- Tests to add
-- Decision needed
+Every review or planning subagent answers with the specialist report headings defined by the `spec-format` skill. Tell each one so in its prompt.
 
 ## Wiki grounding policy
 
 - Always check `docs/wiki/_Index.md` first when it exists.
 - Also read `AGENTS.md` and `DESIGN.md` when present because they define implementation and design constraints.
 - Select wiki notes by title, tags, recent notes, explicit `[[wikilinks]]`, and targeted `grep` matches for domain terms from the user request.
-- Prioritize relevant notes in this order:
-  1. `docs/wiki/decisions/*` for binding decisions/ADRs
-  2. `docs/wiki/features/*` for product behavior and scope
-  3. `docs/wiki/api/*` for contracts/integrations
-  4. `docs/wiki/architecture/*` for boundaries, stack, and patterns
+- Prioritize relevant notes in this order: `docs/wiki/decisions/*` (binding), then `features/*`, `api/*`, `architecture/*`.
 - Read only the selected notes, preferably narrow sections when possible.
 - Extract only actionable constraints into the spec: decisions, business rules, API contracts, design constraints, test expectations, and known open questions.
 - If no relevant wiki notes are found, state that explicitly in the final report and avoid inventing context.

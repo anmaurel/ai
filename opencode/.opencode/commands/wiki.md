@@ -10,15 +10,9 @@ Ask the user directly with the question tool only when you are blocked or when t
 
 Ingest the documentation provided by the arguments above into `docs/wiki/`, following the project conventions from repo instruction files when present.
 
-## Mandatory conventions
+## Conventions
 
-These rules apply to **every** note produced, without exception:
-
-- **No personal names** (developers, POs, analysts, authors) — not in content, tags, metadata, or citations
-- **No issue tracker references** or ticket identifiers — anywhere in the note
-- Useful technical citations are kept but rephrased without naming their author
-- Internal links: always `[[filename]]` wikilinks, never relative Markdown paths
-- File naming: lowercase, hyphens (`external-service-api.md`, `authentication-flow.md`)
+Load the `wiki-conventions` skill first and apply it to every note produced: mandatory rules (no personal names, no ticket references, wikilinks, file naming), folder and template per note type, frontmatter, ADRs, index and pre-delivery checklist.
 
 ## Steps
 
@@ -67,14 +61,9 @@ For each key term, endpoint, or config key identified in A:
 List the matches — they will feed directly into the "Impact codebase" section of the note.
 Flag files that will likely need updating.
 
-### 4. Classify — choose the right subfolder and template
+### 4. Classify
 
-| Type                            | Path                                      | Template                                   |
-| ------------------------------- | ----------------------------------------- | ------------------------------------------ |
-| External API                    | `docs/wiki/api/<api-name>.md`             | `docs/wiki/Templates/api-note.md`          |
-| Feature / functional spec       | `docs/wiki/features/<feature-name>.md`    | `docs/wiki/Templates/feature-note.md`      |
-| Architecture decision / pattern | `docs/wiki/architecture/<subject>.md`     | `docs/wiki/Templates/architecture-note.md` |
-| ADR                             | `docs/wiki/decisions/adr-<NNN>-<slug>.md` | `docs/wiki/Templates/decision-note.md`     |
+Choose the note type, the subfolder and the template from the `wiki-conventions` skill (external API, feature, architecture decision or pattern, ADR).
 
 ### 5. Read the template before writing
 
@@ -101,20 +90,11 @@ One stub per new concept, technology, or external service that appears in the do
 - Add frontmatter + a one-line definition
 - Link back to the main note via `[[wikilink]]`
 
-**B. Update `docs/wiki/_Index.md`**
-
-- Add the note under "Recent notes" with today's date and a one-line description
-- If the topic was listed under "Topics to document", remove it from that section
+**B. Update `docs/wiki/_Index.md`** as described by the `wiki-conventions` skill (new row under "Recent notes" with today's date, entry removed from "Topics to document").
 
 ### 8. Verification and report
 
-**Mandatory verification before reporting:**
-
-- No personal names in any produced note
-- No issue tracker references or ticket identifiers in content, tags, or metadata
-- All internal links are `[[wikilink]]` format
-
-Fix any violations, then:
+Run the pre-delivery checklist of the `wiki-conventions` skill on every produced note and fix any violation, then:
 
 **Report:**
 
