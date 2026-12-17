@@ -24,23 +24,23 @@ Rules:
 - When a change adds a new agent, command, skill or permission pattern, check the generated result for it (mode, `permission` block, task allow-list) before committing.
 - Keep `README.md` in sync with the commands, agents and skills that exist.
 
-## Commands, agents and skills
+## Automatic workflow, agents and skills (branch `feat/auto-workflow`)
 
-**A command holds the workflow and talks to the user; an agent is a narrow specialist that returns a report.** This is the layout of Anthropic's own plugins (`feature-dev`, `code-review`).
+This variant has **no slash commands**. The user states a goal in plain language; the main session runs the whole chain (branch, spec, TDD, scoped verification, review, commits, push, pull request) and asks only when blocked.
 
-- **Commands** (`claude/.claude/commands/<name>.md`): frontmatter (`description`, optional `argument-hint`) then the whole workflow: input handling, rules, which specialists to launch and when, the writes, the report format. They run in the main session.
-- **The command asks the user, never the agent.** A subagent cannot ask the user questions (`AskUserQuestion` is removed from every subagent, even when listed in `tools:`). The command asks with `AskUserQuestion` (at most 4 questions per round, likely answer first), including for missing input and for the "Decision needed" items a specialist reports.
-- **Agents** (`claude/.claude/agents/<name>.md`): one narrow job (review, audit, plan, slice, implement one slice), a fixed `tools:` list, read-only unless the job is to write. An agent never asks the user: when blocked, it stops and reports the blocker under "Decision needed" (or at the top of its report).
-- A command never delegates its whole workflow to a single agent. If a workflow is long, the command launches specialists for the exploration and the review and keeps the dialogue and the writes.
-- **Skills** (`claude/.claude/skills/<name>/SKILL.md`): knowledge that two or more commands or agents share (a convention, a format, a checklist). Write it once in a skill instead of copying it. A skill holds knowledge, never a workflow with side effects. Name = directory name, lowercase kebab-case, never equal to a command name; `description` says what it holds and when to use it; `user-invocable: false`; keep `SKILL.md` under 500 lines and move details into supporting files.
-- A command loads a skill with "Load the `<name>` skill". An agent preloads it with `skills: [<name>]` in its frontmatter (inline list: the generator does not parse multi-line YAML); preload only in an agent that always needs the whole skill, never in reviewers that run in batches, and put bulky reference material in a supporting file read on demand. The generator rejects a skill reference that points to no skill.
-- Flags (`--fix`, `--create`…) are parsed by the command.
-- `scripts/generate-opencode.py` rejects a command that declares `agent:`, `context:` or `interactive:`, and a command without `description`.
+- **The entry point is `claude/AGENTS.md`**: it tells the main session to load the `auto-workflow` skill whenever the user asks to build, change, fix, review, audit, document or plan something.
+- **Skill `auto-workflow`** (`claude/.claude/skills/auto-workflow/`): `SKILL.md` holds the request routing, the autonomy policy, the guardrails and the feature and bug pipelines; `playbooks/<name>.md` holds one procedure each (the former commands), read only when their step starts. This is a deliberate exception to "a skill holds knowledge, never a workflow", because there is no command to hold the workflow.
+- **Playbooks never ask by default**: they follow the autonomy policy of `SKILL.md` (decide with a documented assumption, ask with `AskUserQuestion` only when blocked: at most 4 questions per round, likely answer first). A playbook never declares frontmatter.
+- **Agents** (`claude/.claude/agents/<name>.md`): one narrow job (review, audit, plan, slice, implement one slice), a fixed `tools:` list, read-only unless the job is to write. An agent never asks the user: when blocked, it stops and reports the blocker under "Decision needed" (or at the top of its report). The main session classifies it: safe default, or ask.
+- A playbook launches specialists for exploration and review and keeps the dialogue and the writes; it never delegates its whole workflow to a single agent (a subagent cannot ask the user questions).
+- **Other skills** (`claude/.claude/skills/<name>/SKILL.md`): knowledge that two or more playbooks or agents share (a convention, a format, a checklist). Name = directory name, lowercase kebab-case; `description` says what it holds and when to use it; `user-invocable: false`; keep `SKILL.md` under 500 lines and move details into supporting files. A playbook loads a skill with "Load the `<name>` skill"; an agent preloads it with `skills: [<name>]` (inline list), only when it always needs the whole skill.
+- Git guardrails live in `settings.json`: the current feature branch may be pushed (`git push -u origin HEAD`), every force push, remote deletion and hook skip is denied. Keep the `pr` playbook, the `auto-workflow` guardrails and `claude/AGENTS.md` ("Git commits") consistent with it.
+- `scripts/generate-opencode.py` accepts a configuration with no `claude/.claude/commands/` directory; a command file would still be validated and generated if one is added.
 
 ## Conventions
 
 - Everything is written in English: docs, commit messages, comments.
 - Commits follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), e.g. `feat(claude): add a security-audit command`, `fix(opencode): quote task names in permission block`. Use the scope `claude`, `opencode` or `scripts` when a change targets one area.
 - No AI attribution in commits or pull requests: no mention of Claude, Anthropic or any other model, no `Co-Authored-By:` trailer.
-- Never push unless asked.
+- Never push this repository's own branches unless asked (the automatic workflow pushes in the projects it is installed in, not here).
 - Keep the configuration stack-agnostic: no framework, package manager, ticket prefix, internal URL or personal path in `claude/` or `opencode/`.

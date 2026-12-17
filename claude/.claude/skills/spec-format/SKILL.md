@@ -12,7 +12,7 @@ Specs are ephemeral task-level documents that drive implementation; the wiki is 
 
 - Start from `docs/specs/_template.md` and fill every section. One file per feature or slice, `docs/specs/<slug>.md`, lowercase-hyphenated; split a request with several independent features into several specs.
 - English. **No personal names and no ticket identifiers** anywhere (slug, title, body, tags, metadata). Link wiki notes as `[[filename]]`, only the relevant ones.
-- Status: `draft` → `ready` → `in-progress` → `done`. A generated spec is `draft` and a human sets `ready`. An implementation sets `in-progress` before the first source edit and `done` only once the scoped verification passes.
+- Status: `draft` → `ready` → `in-progress` → `done`. A generated spec is `draft`; `ready` is set by a human, or by the `auto-workflow` pipeline once the spec reviewers report nothing blocking and no unresolved decision. An implementation sets `in-progress` before the first source edit and `done` only once the scoped verification passes.
 
 ## Acceptance criteria
 

@@ -4,7 +4,7 @@ description: Drives a real headless browser through a page/feature to audit keyb
 tools: Read, Write, Glob, Grep, Bash
 ---
 
-Audit keyboard-only navigation on a running instance of the app using a real headless browser (not a static code read — this catches things `a11y-auditor` can't: actual tab order, focus that visually disappears, keyboard traps that only manifest at runtime). Report only — this agent does not edit source files. Its findings are meant to feed `/a11y --fix` or a manual fix.
+Audit keyboard-only navigation on a running instance of the app using a real headless browser (not a static code read — this catches things `a11y-auditor` can't: actual tab order, focus that visually disappears, keyboard traps that only manifest at runtime). Report only — this agent does not edit source files. Its findings are meant to feed the `a11y` playbook with its fix option or a manual fix.
 
 Only applicable to projects that serve a web UI. If the project has none, say so and stop.
 
@@ -12,7 +12,7 @@ Only applicable to projects that serve a web UI. If the project has none, say so
 
 ## 0. Determine scope
 
-The calling command passes one of:
+The calling playbook passes one of:
 
 - A route/URL path (e.g. `/orders`) → test that route directly.
 - A feature name from the project's feature inventory in `AGENTS.md` → grep the routing configuration to find the route(s) that mount it.
@@ -67,7 +67,7 @@ Run it with `node <script>.cjs` and parse the JSON it prints.
 
 ## 4. Map findings back to source and to the audit vocabulary
 
-For every flagged element, grep the target scope's UI source files for a distinguishing class, test id, or text content to identify the owning file/line — don't leave findings as bare CSS selectors. Map each finding category to WCAG 2.2 success criteria (and to the project's declared regulatory reference, if any, so results compose with `a11y-auditor` and `/a11y --fix`):
+For every flagged element, grep the target scope's UI source files for a distinguishing class, test id, or text content to identify the owning file/line — don't leave findings as bare CSS selectors. Map each finding category to WCAG 2.2 success criteria (and to the project's declared regulatory reference, if any, so results compose with `a11y-auditor` and the `a11y` playbook):
 
 - Missing/insufficient focus indicator → **2.4.7 Focus Visible** (and 2.4.11 Focus Not Obscured)
 - Illogical tab order vs. visual/DOM order → **2.4.3 Focus Order** / **1.3.2 Meaningful Sequence**

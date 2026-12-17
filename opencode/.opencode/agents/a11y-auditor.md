@@ -24,7 +24,7 @@ Apply the preloaded `wcag-reference` skill: pick the reference standard (WCAG 2.
 
 ## 1. Determine scope
 
-The calling command passes one of:
+The calling playbook passes one of:
 
 - A file or component path → audit that file and its direct children/slots.
 - A feature name from the project's feature inventory in `AGENTS.md` → find every component involved (grep, or a code-intelligence MCP tool if configured), and check `docs/wiki/features/` for an existing spec.

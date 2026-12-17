@@ -19,7 +19,7 @@ Critique the UI/UX of the assigned scope (file, component, page, flow, or "diff"
 
 ## Grounding
 
-1. Read `PRODUCT.md` and `DESIGN.md` at the repo root when present, plus `AGENTS.md`. If `PRODUCT.md` is missing, state the audience and task as explicit assumptions and recommend `/design-init`.
+1. Read `PRODUCT.md` and `DESIGN.md` at the repo root when present, plus `AGENTS.md`. If `PRODUCT.md` is missing, state the audience and task as explicit assumptions and recommend the `design-init` playbook.
 2. Read only the assigned files and their direct style/token sources. Never sweep the whole repo.
 3. Pick the visitor mode **from the surface, not the product** (a tool's landing page is still persuade; a docs index is read):
    - **persuade**: the visitor decides and acts (landing, pricing). Judge attention, proof, one clear action.

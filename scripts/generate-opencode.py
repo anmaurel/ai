@@ -267,7 +267,8 @@ def build_permissions(settings):
 
 
 def generate(out):
-    commands = sorted((SRC / ".claude" / "commands").glob("*.md"))
+    commands_dir = SRC / ".claude" / "commands"
+    commands = sorted(commands_dir.glob("*.md")) if commands_dir.is_dir() else []
     agents = sorted((SRC / ".claude" / "agents").glob("*.md"))
     skills_root = SRC / ".claude" / "skills"
     skills = sorted(d for d in skills_root.iterdir() if d.is_dir()) if skills_root.is_dir() else []
@@ -279,7 +280,8 @@ def generate(out):
     validate_skill_references({s.name for s in skills}, commands, agents, skills)
 
     (out / ".opencode" / "agents").mkdir(parents=True)
-    (out / ".opencode" / "commands").mkdir(parents=True)
+    if commands:
+        (out / ".opencode" / "commands").mkdir(parents=True)
     for a in agents:
         (out / ".opencode" / "agents" / a.name).write_text(translate_agent(a))
     for s in skills:

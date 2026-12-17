@@ -1,6 +1,6 @@
 # AGENTS.md
 
-> Stack-agnostic baseline. Sections marked **(fill in)** are project-specific: complete them once after installing this configuration, or let `/onboard` derive them from the repo. Agents read this file first — keep it accurate.
+> Stack-agnostic baseline. Sections marked **(fill in)** are project-specific: complete them once after installing this configuration, or let the `onboard` playbook derive them from the repo. Agents read this file first — keep it accurate.
 
 ## Project overview (fill in)
 
@@ -35,35 +35,28 @@ The knowledge base lives in `docs/wiki/`. It is the source of truth for feature 
 
 Global index: `docs/wiki/_Index.md`
 
-## Available commands
+## Automatic workflow
 
-| Command                                      | What it does                                                                                                                                                  |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/wiki <url\|path\|empty>`                   | Ingests a source into the wiki (deep analysis, auto-classification, codebase grep, stubs, index update)                                                       |
-| `/autoresearch <topic>`                      | Autonomous web research focused on the project stack; writes wiki notes and, when the research concludes with a decision, a draft ADR                         |
-| `/spec <description\|path\|ticket>`          | Generates an implementation-ready spec in `docs/specs/` (ticket input requires an issue-tracker MCP server)                                                   |
-| `/implement-spec <path>`                     | Implements a spec end-to-end with TDD, scoped verification and a review pass                                                                                  |
-| `/start-project <rough requirements>`        | Project inception: turns rough requirements into a wiki + spec pack, `AGENTS.md` and `DESIGN.md`                                                             |
-| `/contract <description\|path\|ticket>`      | Proposes an API contract between a client and a backend by scanning both codebases; produces a `docs/wiki/api/` note                                          |
-| `/bug <report>`                              | Investigates and fixes a bug end-to-end: root cause, minimal fix, tests, review                                                                               |
-| `/review-diff [focus]`                       | Token-aware review of the current diff only, with a minimal set of specialist reviewers                                                                       |
-| `/verify [--types]`                          | Runs scoped checks (lint, format, tests, optionally type-check) on changed files only                                                                         |
-| `/commit [hint]`                             | Creates Conventional Commits from the working tree: logical grouping, targeted staging, English, no AI attribution; never pushes                              |
-| `/pr [--create] [--draft] [--base <branch>]` | Drafts a pull request title and description from the current branch (Conventional Commits title, no AI attribution); `--create` opens it with `gh` once the branch is pushed |
-| `/migrate <description\|spec path\|diff>`    | Plans a safe migration, refactor or API/schema change: order, compatibility, rollback, verification gates. Plan only, no edits                                 |
-| `/test-plan <spec path [slice]\|path\|diff>` | Designs the test strategy and edge cases for a spec slice, a file or the diff. Strategy only, no edits                                                        |
-| `/onboard [context]`                         | Fills in the `(fill in)` sections of this file for an existing project from its code and a short interview                                                    |
-| `/wiki-lint [--fix] [folder\|note]`          | Lints `docs/wiki/`: dangling wikilinks, orphans, index drift, frontmatter, naming, stale notes, convention leaks. `--fix` applies safe mechanical fixes only   |
-| `/a11y [--fix] <path\|feature\|diff\|empty>` | Accessibility audit (WCAG 2.2 AA by default, or the project's regulatory reference) with criterion references. Audit-only by default; `--fix` also applies the smallest correct fix per non-conformity, adds tests and runs a review pass |
-| `/keyboard-nav <route\|feature\|diff\|empty>` | Drives a real headless browser (Playwright + axe-core) to audit keyboard navigation at runtime. Report-only. Tooling is installed globally, never as project dependencies |
-| `/critique <path\|feature\|diff\|empty>`     | UI/UX critique (scored heuristics, severity, personas, AI-slop patterns) grounded in `PRODUCT.md` and `DESIGN.md`. Diagnosis only                             |
-| `/design-init [context]`                     | Creates or updates `PRODUCT.md` (product truth) and `DESIGN.md` (the visual system as it exists) from the code and a short interview                         |
+There are no slash commands. **When the user asks to build, change, fix, review, audit, document or plan something, load the `auto-workflow` skill first and follow it.** It routes the request to a playbook (the `playbooks/` folder of that skill) and, for a feature or a bug, runs the whole chain without stopping:
 
-UI-related commands (`/a11y`, `/keyboard-nav`, `/critique`, `/design-init`) only make sense for projects with a user interface.
+`feature: branch → spec (auto-approved) → TDD implementation → scoped verification → review → commits → push → pull request`
+`bug: branch → root cause → minimal fix + test → scoped verification → commits → push → pull request`
+
+The chain asks the user only when blocked (missing input, a specialist's **Decision needed** with no safe default, an action outside the guardrails). Everything else is decided, with the assumption written in the spec or the final report.
+
+| Playbook                                                                              | What it does                                                                                       |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `spec`, `implement-spec`, `bug`, `verify`, `review-diff`, `commit`, `pr`              | The delivery pipeline steps; each can also be requested alone                                      |
+| `wiki`, `autoresearch`, `wiki-lint`, `contract`                                       | Wiki ingestion, web research, wiki health check, API contract proposal                             |
+| `start-project`, `onboard`, `design-init`                                             | Project inception, filling in this file for an existing project, `PRODUCT.md` / `DESIGN.md`        |
+| `a11y`, `keyboard-nav`, `critique`                                                    | Accessibility audit (fix on request), runtime keyboard audit, UI/UX critique                       |
+| `migrate`, `test-plan`                                                                | Migration plan, test strategy (plans only, no edits)                                               |
+
+UI-related playbooks (`a11y`, `keyboard-nav`, `critique`, `design-init`) only make sense for projects with a user interface.
 
 ## Skills
 
-Shared conventions live in `.claude/skills/` and are loaded by the commands and agents that need them. The sections below are the short version; the skill has the full rules.
+Shared conventions live in `.claude/skills/` and are loaded by the playbooks and agents that need them. The sections below are the short version; the skill has the full rules.
 
 | Skill                  | Holds                                                                                        |
 | ---------------------- | -------------------------------------------------------------------------------------------- |
@@ -71,6 +64,7 @@ Shared conventions live in `.claude/skills/` and are loaded by the commands and 
 | `spec-format`          | Spec format, status lifecycle, acceptance criteria, slices, specialist report headings       |
 | `conventional-commits` | Commit message and pull request title format, no AI attribution                              |
 | `wcag-reference`       | Accessibility reference standard, citation and severity rules, per-area checklist            |
+| `auto-workflow`        | Request routing, autonomy policy, guardrails, feature and bug pipelines, and the playbooks   |
 
 If a rule in this file differs from a skill, this file wins: it is the project's own.
 
@@ -85,8 +79,8 @@ Specs live in `docs/specs/`. They are ephemeral task-level documents (one per fe
 
 **Status lifecycle:** `draft` → `ready` → `in-progress` → `done`
 
-- Write the spec manually or via `/spec <description>`, review it, set `status: ready`
-- Hand off with `/implement-spec docs/specs/<slug>.md`
+- The automatic workflow writes the spec (`draft`), sets `ready` itself once its reviewers report nothing blocking, then implements it (`in-progress` → `done`)
+- A spec written by hand is set to `ready` by its author and implemented by asking for it
 
 ### Spec conventions
 
@@ -107,7 +101,7 @@ Specs live in `docs/specs/`. They are ephemeral task-level documents (one per fe
 
 ## Issue tracker integration (optional)
 
-If an issue-tracker MCP server (Jira, Linear, GitHub Issues…) is configured for the project, `/spec` and `/contract` can take a ticket reference and read its title, description, acceptance criteria and sub-tasks. Tickets are only a source of input: their identifiers never appear in specs or wiki notes.
+If an issue-tracker MCP server (Jira, Linear, GitHub Issues…) is configured for the project, the `spec` and `contract` playbooks can take a ticket reference and read its title, description, acceptance criteria and sub-tasks. Tickets are only a source of input: their identifiers never appear in specs or wiki notes.
 
 Document here the ticket key format and the MCP server in use (fill in, or delete this section).
 
@@ -157,7 +151,10 @@ After every feature or bug fix, run these two steps **sequentially** before cons
 
 ## Git commits
 
-Commits are allowed: create them when the user asks for one, or when the task explicitly includes committing (`/commit` and `/pr` apply the rules below). Never push unless asked. Stage only the files that belong to the change, and keep each commit a single logical change.
+The automatic workflow commits, pushes and opens the pull request by itself. Stage only the files that belong to the change, keep each commit a single logical change, and never work on the base branch: create a feature branch first (`<type>/<slug>`).
+
+- Push only the current feature branch: `git push -u origin HEAD`. Never push the base branch, never force-push, never delete a remote branch, never skip hooks.
+- Outside the automatic workflow, commit and push only when the user asks.
 
 ### Format — Conventional Commits 1.0.0
 

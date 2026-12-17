@@ -1,6 +1,6 @@
 # ai
 
-Reusable AI-assistant configuration, kept stack-agnostic so it can be dropped into any project.
+Reusable AI-assistant configuration, kept stack-agnostic so it can be dropped into any project. This branch is the **fully automatic variant**: no slash commands, one plain request runs the whole chain up to the pull request.
 
 | Folder                       | Content                                                                              |
 | ---------------------------- | ------------------------------------------------------------------------------------ |
@@ -18,112 +18,103 @@ flowchart LR
     SRC["claude/<br/>source of truth"] -->|"generate-opencode.py"| OC["opencode/<br/>generated"]
     SRC -->|"claude/install.sh"| P1["Your project<br/>Claude Code"]
     OC -->|"opencode/install.sh"| P2["Your project<br/>OpenCode"]
-    P1 --> F["AGENTS.md to fill in<br/>agents, commands, settings<br/>docs/specs and docs/wiki"]
+    P1 --> F["AGENTS.md to fill in<br/>agents, skills, settings<br/>docs/specs and docs/wiki"]
     P2 --> F
 ```
 
-Edit `claude/` only, regenerate `opencode/`, commit both. Once installed in a project, fill in the `(fill in)` sections of its `AGENTS.md`: every agent reads it to learn the stack, the commands and the conventions.
+Edit `claude/` only, regenerate `opencode/`, commit both. Once installed in a project, fill in the `(fill in)` sections of its `AGENTS.md`: every agent reads it to learn the stack, the tooling commands and the conventions.
 
 ### What lands in your project
 
 ```mermaid
 flowchart TB
-    A["AGENTS.md<br/>stack, commands, conventions"] --> C["Commands<br/>/spec /bug /wiki ..."]
-    C -->|"read"| W["docs/wiki/<br/>permanent knowledge"]
-    C -->|"read and write"| S["docs/specs/<br/>task-level specs"]
-    C -->|"edit and test"| CODE["Your code"]
-    C -->|"launch"| AG["Specialist agents<br/>reviewers, auditors, planners"]
-    AG -->|"report back"| C
-    C -->|"load"| SK["Skills<br/>shared conventions and references"]
+    A["AGENTS.md<br/>stack, conventions, entry point"] -->|"load on any request"| W0["Skill auto-workflow<br/>routing, autonomy policy, guardrails"]
+    W0 -->|"read when the step starts"| PB["Playbooks<br/>spec, implement-spec, bug, verify, commit, pr ..."]
+    PB -->|"read"| W["docs/wiki/<br/>permanent knowledge"]
+    PB -->|"read and write"| S["docs/specs/<br/>task-level specs"]
+    PB -->|"edit and test"| CODE["Your code"]
+    PB -->|"launch"| AG["Specialist agents<br/>reviewers, auditors, planners"]
+    AG -->|"report back"| PB
+    PB -->|"load"| SK["Skills<br/>shared conventions and references"]
     AG -.->|"preload"| SK
-    ST["settings.json or opencode.json<br/>permissions"] -.->|"guard"| C
+    ST["settings.json or opencode.json<br/>permissions"] -.->|"guard"| PB
 ```
 
-- **`AGENTS.md`**: the single entry point. Commands and agents never hardcode a stack; they read the commands and conventions from it.
-- **Skills**: the conventions that several commands and agents share (wiki, specs, commits, accessibility), written once and loaded on demand.
-- **`docs/wiki/`**: permanent knowledge (features, APIs, architecture, ADRs), fed by `/wiki`, `/autoresearch` and `/contract`.
-- **`docs/specs/`**: one ephemeral spec per task, created by `/spec`, consumed by `/implement-spec`.
-- **Permissions**: read-only git, commits allowed, push and destructive commands denied.
+- **No slash commands.** You describe the goal in plain language ("add an order export", "the login page crashes when the email is empty"); the main session routes it to the right playbook, or runs the whole delivery chain.
+- **`AGENTS.md`**: the single entry point. It tells the main session to load the `auto-workflow` skill, and holds the stack and the conventions every playbook and agent reads.
+- **Skill `auto-workflow`**: `SKILL.md` has the routing table, the autonomy policy, the guardrails and the two pipelines. `playbooks/<name>.md` holds one procedure each and is read only when its step starts, so the context stays small.
+- **Other skills**: the conventions that several playbooks and agents share (wiki, specs, commits, accessibility), written once and loaded on demand.
+- **`docs/wiki/`**: permanent knowledge (features, APIs, architecture, ADRs), fed by the `wiki`, `autoresearch` and `contract` playbooks.
+- **`docs/specs/`**: one ephemeral spec per task, written and consumed by the pipeline.
+- **Permissions**: read-only git, commits allowed, push limited to the current feature branch, force pushes and destructive commands denied.
 
-### Typical workflow
+### Automatic workflow
 
 ```mermaid
 flowchart TD
-    START(["New project"]) --> SP["/start-project<br/>rough requirements"]
-    SP --> WIKI
-    DOC(["Existing docs, URL, topic"]) --> WI["/wiki or /autoresearch"]
-    WI --> WIKI[("docs/wiki/")]
-    WIKI --> SPEC["/spec description or ticket"]
-    SPEC --> DRAFT["docs/specs/slug.md<br/>status: draft"]
-    DRAFT --> REVIEW{"You review"}
-    REVIEW -->|"edit the spec"| DRAFT
-    REVIEW -->|"status: ready"| IMPL["/implement-spec path"]
-    IMPL --> TDD["TDD in slices<br/>RED, GREEN, REFACTOR"]
-    TDD --> VER["/verify<br/>scoped checks only"]
-    VER --> REV["/review-diff<br/>minimal reviewer set"]
-    REV --> DONE["status: done"]
-    DONE --> COMMIT(["/commit then /pr<br/>Conventional Commits"])
-
-    BUG(["Bug report"]) --> BF["/bug<br/>root cause, fix, tests, review"]
-    BF --> COMMIT
-
-    UI(["UI work"]) -.-> UIC["/a11y, /keyboard-nav, /critique"]
-    UIC -.-> REV
+    REQ(["Plain request"]) --> ROUTE{"Intent"}
+    ROUTE -->|"build or change"| PRE["Preflight<br/>feature branch, remote and gh check"]
+    ROUTE -->|"bug"| PREB["Preflight"]
+    ROUTE -->|"one narrow job"| ONE["Single playbook, then stop<br/>wiki, a11y, review-diff, migrate ..."]
+    PRE --> TRI{"Triage"}
+    TRI -->|"trivial"| IMPL
+    TRI -->|"small or large"| SPEC["spec playbook<br/>draft, then ready automatically"]
+    SPEC --> IMPL["implement-spec<br/>TDD in slices"]
+    PREB --> BUG["bug playbook<br/>root cause, smallest fix, test, review"]
+    IMPL --> VER["verify, scoped<br/>2 fix rounds max"]
+    BUG --> VER
+    VER --> REV["review-diff<br/>2 fix rounds max"]
+    REV --> COM["commit<br/>Conventional Commits"]
+    COM --> PR["pr --create<br/>push feature branch, open pull request"]
+    PR --> DONE(["Report: PR URL, assumptions, checks, risks"])
+    BLOCK{{"Blocked?<br/>missing input, Decision needed<br/>with no safe default"}} -.->|"AskUserQuestion, then resume"| ROUTE
 ```
 
-1. **Capture knowledge**: `/start-project` for a new project, or `/wiki` and `/autoresearch` to feed `docs/wiki/`.
-2. **Specify**: `/spec "add order export"` (or a ticket reference) writes `docs/specs/add-order-export.md` with acceptance criteria, files, tests and implementation slices. Status starts at `draft`.
-3. **Review the spec** yourself, adjust it, then set `status: ready`.
-4. **Implement**: `/implement-spec docs/specs/add-order-export.md` sets `in-progress`, implements slice by slice with TDD (in parallel when slices do not share files), then sets `done`.
-5. **Check**: `/verify` runs lint, format and tests on the changed files only; `/review-diff` reviews the diff with only the specialists it needs.
-6. **Commit** with `/commit` when you ask for it: logical commits, targeted staging, Conventional Commits, in English, no AI attribution. `/pr` then drafts the pull request title and description (`--create` opens it with `gh`); neither ever pushes.
+The chain runs without stopping. It asks you only when it is blocked: missing input it cannot infer, a specialist's **Decision needed** with no safe default, or an action outside the guardrails. Every other ambiguity is decided and recorded as an assumption in the spec or the final report. Verification and review fixes are capped at 2 rounds each; if something still fails, nothing is committed and the failing output is reported.
 
-Around this flow: `/onboard` prepares an existing project once, `/migrate` and `/test-plan` give a plan or a test strategy before a risky change, and `/wiki-lint` keeps `docs/wiki/` healthy.
-
-For a bug, skip the spec: `/bug "<report>"` finds the root cause, applies the smallest fix, adds a test and runs a review. For UI work, `/a11y [--fix]`, `/keyboard-nav` and `/critique` audit accessibility, runtime keyboard navigation and UX; `/design-init` creates `PRODUCT.md` and `DESIGN.md` that they use as reference.
+Guardrails that are never relaxed: never work on the base branch, push only the current feature branch (`git push -u origin HEAD`), no force push, no remote deletion, no hook skipping, targeted staging only, no secrets, scoped verification only, English everywhere, no AI attribution.
 
 ### Spec lifecycle
 
 ```mermaid
 stateDiagram-v2
-    [*] --> draft: /spec
-    draft --> draft: you edit
-    draft --> ready: you approve
-    ready --> in_progress: /implement-spec
-    in_progress --> done: scoped verification passes
+    [*] --> draft: spec playbook
+    draft --> ready: no blocking review item
+    ready --> in_progress: implement-spec
+    in_progress --> done: scoped verification and review pass
     done --> [*]
 ```
 
-### Command orchestration
+### Playbook orchestration
 
 ```mermaid
 flowchart LR
-    IS["/implement-spec"] --> SL["spec-slicer"]
+    IS["implement-spec"] --> SL["spec-slicer"]
     IS --> TI["tdd-implementer<br/>one per slice"]
     IS --> DP["diff-preparer"]
     IS --> TS["test-strategist"]
     IS --> MP["migration-planner"]
     IS --> RV["Reviewers, picked by trigger<br/>product, architecture, api-contract,<br/>security, accessibility, design,<br/>performance, dependency, docs, code"]
     DP --> RV
-    SP["/spec"] --> SL
+    SP["spec"] --> SL
     SP --> TS
     SP --> MP
     SP --> RV
-    SJ["/start-project"] --> SL
+    SJ["start-project"] --> SL
     SJ --> MP
     SJ --> RV
-    RD["/review-diff"] --> DP
+    RD["review-diff"] --> DP
     RD --> RV
-    BG["/bug"] --> CR["code-reviewer"]
-    AY["/a11y"] --> AA["a11y-auditor"]
+    BG["bug"] --> CR["code-reviewer"]
+    AY["a11y"] --> AA["a11y-auditor"]
     AY --> AR["accessibility-reviewer"]
-    MG["/migrate"] --> MP
-    TP["/test-plan"] --> TS
-    KN["/keyboard-nav"] --> KA["keyboard-nav-auditor"]
-    CT["/critique"] --> DC["design-critic"]
+    MG["migrate"] --> MP
+    TP["test-plan"] --> TS
+    KN["keyboard-nav"] --> KA["keyboard-nav-auditor"]
+    CT["critique"] --> DC["design-critic"]
 ```
 
-Each command runs in your session and orchestrates the specialists it needs; it picks reviewers from the triggers present in the diff and never runs more than a handful at once. Specialists are read-only (except `tdd-implementer`), only see what the command hands them, and return a report. Commands without an arrow (`/wiki`, `/autoresearch`, `/contract`, `/onboard`, `/design-init`, `/verify`, `/wiki-lint`, `/commit`, `/pr`) do their work themselves, using `Explore` for broad searches.
+Each playbook runs in your session and orchestrates the specialists it needs; it picks reviewers from the triggers present in the diff and never runs more than a handful at once. Specialists are read-only (except `tdd-implementer`), only see what the playbook hands them, and return a report. Playbooks without an arrow (`wiki`, `autoresearch`, `contract`, `onboard`, `design-init`, `verify`, `wiki-lint`, `commit`, `pr`) do their work themselves, using `Explore` for broad searches.
 
 ## Claude Code
 
@@ -132,13 +123,12 @@ Each command runs in your session and orchestrates the specialists it needs; it 
 ```
 claude/
 ├── CLAUDE.md                  # imports AGENTS.md
-├── AGENTS.md                  # project instructions skeleton — fill in per project
+├── AGENTS.md                  # project instructions skeleton, entry point of the automatic workflow
 ├── install.sh                 # copies everything into a target project (never overwrites)
 ├── .claude/
-│   ├── settings.json          # generic permissions (read-only git, deny destructive commands and pushes; commits allowed without AI attribution)
-│   ├── commands/              # slash commands
+│   ├── settings.json          # permissions: read-only git, push of the current feature branch only, no force push, no destructive commands
 │   ├── agents/                # sub-agents
-│   └── skills/                # shared knowledge (conventions, references)
+│   └── skills/                # auto-workflow (+ playbooks/) and shared knowledge (conventions, references)
 └── docs/
     ├── specs/_template.md     # spec template
     └── wiki/                  # knowledge base skeleton (index + note templates)
@@ -150,56 +140,60 @@ claude/
 ./claude/install.sh /path/to/your/project
 ```
 
-Existing files are skipped, never overwritten. Then fill in the `(fill in)` sections of the project's `AGENTS.md` (stack, commands, conventions, testing, CI) — every agent reads it to adapt to the project. On an existing project, run `/onboard` to derive them from the code and a short interview.
+Existing files are skipped, never overwritten. Then fill in the `(fill in)` sections of the project's `AGENTS.md` (stack, commands, conventions, testing, CI) — every agent reads it to adapt to the project. On an existing project, ask Claude to "onboard" the project: the `onboard` playbook derives them from the code and a short interview.
 
-### Commands
+### Playbooks
 
-| Command            | Specialists launched   | Purpose                                                              |
-| ------------------ | ---------------------- | -------------------------------------------------------------------- |
-| `/wiki`            | `Explore`              | Ingest a source (URL, file, pasted text) into `docs/wiki/`           |
-| `/autoresearch`    | `Explore`              | Web research on a technical topic, written into the wiki             |
-| `/start-project`   | `spec-slicer`, reviewers, `migration-planner` | Rough requirements → wiki + spec pack + `AGENTS.md` / `DESIGN.md` |
-| `/spec`            | `spec-slicer`, reviewers, `migration-planner`, `test-strategist` | Description or ticket → implementation-ready spec |
-| `/implement-spec`  | `spec-slicer`, `tdd-implementer`, `diff-preparer`, reviewers, `test-strategist`, `migration-planner` | Spec → TDD implementation, scoped verification, review |
-| `/contract`        | `Explore`              | Client/backend API contract proposal grounded in both codebases      |
-| `/bug`             | `Explore`, `code-reviewer` | Root-cause analysis, minimal fix, tests, review                  |
-| `/review-diff`     | `diff-preparer`, reviewers | Review of the current diff with a minimal set of specialist reviewers |
-| `/verify`          | —                      | Scoped lint/format/test checks on changed files only                 |
-| `/a11y [--fix]`    | `a11y-auditor`, `accessibility-reviewer` | Accessibility audit (WCAG 2.2 AA, or the project's regulatory reference); `--fix` also fixes, tests and reviews |
-| `/keyboard-nav`    | `keyboard-nav-auditor` | Runtime keyboard-navigation audit with Playwright + axe-core         |
-| `/critique`        | `design-critic`        | UI/UX critique grounded in `PRODUCT.md` / `DESIGN.md`                |
-| `/design-init`     | `Explore`              | Create or update `PRODUCT.md` and `DESIGN.md`                        |
-| `/onboard`         | `Explore`              | Fill in the `(fill in)` sections of `AGENTS.md` for an existing project (code exploration + short interview) |
-| `/migrate`         | `migration-planner`    | Migration / refactor / API-schema change plan: order, compatibility, rollback, gates (plan only) |
-| `/test-plan`       | `test-strategist`      | Test strategy and edge cases for a spec slice, a file or the diff (strategy only) |
-| `/wiki-lint [--fix]` | —                    | Wiki health check: dangling `[[wikilinks]]`, orphans, index drift, frontmatter, naming, stale notes, convention leaks; `--fix` applies safe mechanical fixes only |
-| `/commit`          | —                      | Conventional Commits from the working tree: logical grouping, targeted staging, never pushes |
-| `/pr [--create]`   | —                      | Pull request title and description from the branch; `--create` opens it with `gh` once the branch is pushed |
+Ask in plain language; the main session picks the playbook. Options that used to be flags are read from the request ("and fix it", "open the PR", "also type-check").
+
+| Playbook          | Specialists launched   | Purpose                                                              |
+| ----------------- | ---------------------- | -------------------------------------------------------------------- |
+| `wiki`            | `Explore`              | Ingest a source (URL, file, pasted text) into `docs/wiki/`           |
+| `autoresearch`    | `Explore`              | Web research on a technical topic, written into the wiki             |
+| `start-project`   | `spec-slicer`, reviewers, `migration-planner` | Rough requirements → wiki + spec pack + `AGENTS.md` / `DESIGN.md` |
+| `spec`            | `spec-slicer`, reviewers, `migration-planner`, `test-strategist` | Description or ticket → implementation-ready spec |
+| `implement-spec`  | `spec-slicer`, `tdd-implementer`, `diff-preparer`, reviewers, `test-strategist`, `migration-planner` | Spec → TDD implementation, scoped verification, review |
+| `contract`        | `Explore`              | Client/backend API contract proposal grounded in both codebases      |
+| `bug`             | `Explore`, `code-reviewer` | Root-cause analysis, minimal fix, tests, review                  |
+| `review-diff`     | `diff-preparer`, reviewers | Review of the current diff with a minimal set of specialist reviewers |
+| `verify`          | —                      | Scoped lint/format/test checks on changed files only                 |
+| `a11y`            | `a11y-auditor`, `accessibility-reviewer` | Accessibility audit (WCAG 2.2 AA, or the project's regulatory reference); on request also fixes, tests and reviews |
+| `keyboard-nav`    | `keyboard-nav-auditor` | Runtime keyboard-navigation audit with Playwright + axe-core         |
+| `critique`        | `design-critic`        | UI/UX critique grounded in `PRODUCT.md` / `DESIGN.md`                |
+| `design-init`     | `Explore`              | Create or update `PRODUCT.md` and `DESIGN.md`                        |
+| `onboard`         | `Explore`              | Fill in the `(fill in)` sections of `AGENTS.md` for an existing project (code exploration + short interview) |
+| `migrate`         | `migration-planner`    | Migration / refactor / API-schema change plan: order, compatibility, rollback, gates (plan only) |
+| `test-plan`       | `test-strategist`      | Test strategy and edge cases for a spec slice, a file or the diff (strategy only) |
+| `wiki-lint`       | —                      | Wiki health check: dangling `[[wikilinks]]`, orphans, index drift, frontmatter, naming, stale notes, convention leaks; fixes safe mechanical issues on request |
+| `commit`          | —                      | Conventional Commits from the working tree: logical grouping, targeted staging |
+| `pr`              | —                      | Pull request title and description from the branch; with `--create` it pushes the feature branch and opens the pull request with `gh` |
 
 The reviewers (`product`, `architecture`, `api-contract`, `security`, `accessibility`, `design`, `performance`, `dependency`, `docs`, `code`), `spec-slicer`, `diff-preparer`, `test-strategist`, `migration-planner`, `tdd-implementer`, `a11y-auditor`, `keyboard-nav-auditor` and `design-critic` are the specialist agents in `.claude/agents/`.
 
-UI-related commands only apply to projects with a user interface.
+UI-related playbooks only apply to projects with a user interface.
 
 ### Skills
 
-A skill is a folder `.claude/skills/<name>/SKILL.md` that holds knowledge several commands and agents need. It is written once, so `/wiki` and `/wiki-lint` cannot drift apart. The skills are hidden from the `/` menu (`user-invocable: false`) and loaded by name: a command says "load the `x` skill", and an agent lists it in `skills:` so that its content is injected when the agent starts.
+A skill is a folder `.claude/skills/<name>/SKILL.md` that holds knowledge several playbooks and agents need. It is written once, so `wiki` and `wiki-lint` cannot drift apart. The skills are hidden from the `/` menu (`user-invocable: false`) and loaded by name: `AGENTS.md` tells the main session to load `auto-workflow`, a playbook says "load the `x` skill", and an agent lists it in `skills:` so that its content is injected when the agent starts.
 
 | Skill                 | Holds                                                                                                          | Used by                                                                                  |
 | --------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `wiki-conventions`    | Mandatory note rules, folder and template per type, frontmatter, ADRs, index, how to read the wiki, checklist  | `/wiki`, `/autoresearch`, `/contract`, `/spec`, `/start-project`, `/wiki-lint`          |
-| `spec-format`         | Spec template rules, status lifecycle, acceptance criteria, slices, ownership table, specialist report headings | `/spec`, `/start-project`, `/implement-spec`                                             |
-| `conventional-commits`| Commit and pull request title format, English, no AI attribution                                               | `/commit`, `/pr`, `/onboard`                                                             |
-| `wcag-reference`      | Reference standard choice, citation and severity rules; the per-area checklist is a supporting file read only for a full audit | `/a11y`, `a11y-auditor`                                                                  |
+| `auto-workflow`       | Request routing, autonomy policy, guardrails, feature and bug pipelines; `playbooks/` holds one procedure per job | the main session, on every request                                                    |
+| `wiki-conventions`    | Mandatory note rules, folder and template per type, frontmatter, ADRs, index, how to read the wiki, checklist  | `wiki`, `autoresearch`, `contract`, `spec`, `start-project`, `wiki-lint`                |
+| `spec-format`         | Spec template rules, status lifecycle, acceptance criteria, slices, ownership table, specialist report headings | `spec`, `start-project`, `implement-spec`                                                |
+| `conventional-commits`| Commit and pull request title format, English, no AI attribution                                               | `commit`, `pr`, `onboard`                                                                |
+| `wcag-reference`      | Reference standard choice, citation and severity rules; the per-area checklist is a supporting file read only for a full audit | `a11y`, `a11y-auditor`                                                |
 
 ### Design choices
 
 - **No stack assumptions.** Tooling commands come from the "Development commands" section of `AGENTS.md`; agents never hardcode a package manager, framework or linter.
-- **Commands orchestrate, agents are narrow specialists.** A command holds the workflow, the rules and the report format, runs in your session, writes the files and launches the specialists it needs. An agent does one job (review, audit, plan, slice, implement one slice), carries its own tools and permission scope, and returns a report. This is the layout of Anthropic's own plugins (`feature-dev`, `code-review`).
-- **Shared knowledge lives in skills.** A rule that two commands or agents both need (the wiki conventions, the spec format, the commit format, the accessibility checklist) is written once in a skill instead of being copied. Workflows stay in commands, because a skill the model may trigger on its own is the wrong place for a step-by-step procedure with side effects. A skill costs tokens every time it loads (its description is always in the listing, its body at each use), so it only holds what its users always need: bulky material goes in a supporting file that is read on demand, and agents launched in batches (the reviewers) do not preload skills. A skill is not allowed to share its name with a command, and the generator rejects a skill reference that points to nothing.
-- **The command talks to you.** A Claude Code subagent cannot ask the user questions, so a command never delegates its whole workflow to a subagent: it asks with `AskUserQuestion` itself (at most 4 questions per round, likely answer first), and a specialist that is blocked reports it under "Decision needed" instead of asking. `scripts/generate-opencode.py` rejects a command that declares `agent:`, `context:` or `interactive:`.
+- **No commands: a skill carries the workflow.** With nothing to type, the procedures have to live somewhere the main session reaches by itself. `AGENTS.md` (always in context) holds a short rule that loads `auto-workflow`; its `SKILL.md` stays small and the playbooks are read one at a time, so a request pays only for the steps it uses. This deliberately breaks the usual "a skill holds knowledge, never a workflow" rule, which exists because commands normally hold the workflow.
+- **Autonomous, but bounded.** Ambiguities are decided with a written assumption instead of a question; the chain stops for a missing input, a **Decision needed** without a safe default, or a guardrail. Fix loops are capped at 2 rounds and nothing is committed on a failing check. The spec is approved by the pipeline itself once its reviewers find nothing blocking: the cost is that no human reads it before implementation, so the final report lists every assumption.
+- **Playbooks orchestrate, agents are narrow specialists.** A playbook holds the steps, the rules and the report format, runs in your session, writes the files and launches the specialists it needs. An agent does one job (review, audit, plan, slice, implement one slice), carries its own tools and permission scope, and returns a report.
+- **The main session talks to you.** A Claude Code subagent cannot ask the user questions, so the main session asks with `AskUserQuestion` itself (at most 4 questions per round, likely answer first), and a specialist that is blocked reports it under "Decision needed" instead of asking.
 - **Scoped verification.** Agents verify changed files only and never run full suites, linters or type-checks; CI covers the full run.
-- **Commits allowed, Conventional Commits, no AI attribution.** `git add`/`git commit` are allowed; `AGENTS.md` requires [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) messages and forbids any mention of Claude or another model. `settings.json` also sets `attribution` to empty strings so Claude Code appends no `Co-Authored-By` trailer to commits nor "Generated with" line to PR descriptions. `git push` and `git reset --hard` stay denied; remove those entries if you prefer otherwise. `/commit` and `/pr` never push: with `--create`, `/pr` stops and asks you to push the branch first.
-- **Optional MCP integrations.** Commands run in your session, so `/spec` and `/contract` see every tool of the session, including an issue-tracker MCP server (Jira, Linear, GitHub Issues…) if you configure one, and a code-intelligence MCP server is used when present. Specialist agents have fixed `tools:` lists: add the tool names there if you want them to use such a server.
+- **Git: commit, push the feature branch, open the pull request.** `git add`, `git commit`, `git push -u origin HEAD` and `gh pr create` are allowed; force pushes, remote deletions, `--no-verify`, `git reset --hard` and `rm -rf` are denied, and the pipeline refuses to run on the base branch. `AGENTS.md` requires [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) in English and forbids any mention of Claude or another model; `attribution` is set to empty strings so no `Co-Authored-By` trailer nor "Generated with" line is added. Remove the push entries from `settings.json` to keep the chain local.
+- **Optional MCP integrations.** Playbooks run in your session, so `spec` and `contract` see every tool of the session, including an issue-tracker MCP server (Jira, Linear, GitHub Issues…) if you configure one, and a code-intelligence MCP server is used when present. Specialist agents have fixed `tools:` lists: add the tool names there if you want them to use such a server.
 - **Hooks and stack permissions are not included.** Auto-format hooks and permissions such as `Bash(npm run:*)` are stack-specific: add them in the project's `.claude/settings.json` or `.claude/settings.local.json`.
 
 ## OpenCode
@@ -217,7 +211,7 @@ Install it the same way (existing files are skipped):
 ./opencode/install.sh /path/to/your/project
 ```
 
-It installs `.opencode/agents/`, `.opencode/commands/`, `.opencode/skills/`, `opencode.json`, `AGENTS.md` and the `docs/` skeleton (OpenCode reads `AGENTS.md` natively, so `CLAUDE.md` is not copied).
+It installs `.opencode/agents/`, `.opencode/skills/`, `opencode.json`, `AGENTS.md` and the `docs/` skeleton (OpenCode reads `AGENTS.md` natively, so `CLAUDE.md` is not copied).
 
 ### Translation rules
 
@@ -229,7 +223,7 @@ It installs `.opencode/agents/`, `.opencode/commands/`, `.opencode/skills/`, `op
 | `skills:` in an agent                     | no preload in OpenCode: a line at the top of the agent asks it to load the skills with the `skill` tool |
 | `Agent(a, b)` in `tools:`                 | `permission.task` allow-list (`"*": deny` + one entry per agent); `task: deny` for leaf agents   |
 | agent                                     | `mode: subagent`                                                                                 |
-| command (workflow in the main session)    | command in the default agent; its edits fall under the global `opencode.json` `edit` rules, the per-agent edit scopes of the old design have no equivalent |
+| command (none in this variant)            | no `.opencode/commands/` is generated; the playbooks travel inside the `auto-workflow` skill and run in the default agent, under the global `opencode.json` `edit` rules |
 | `settings.json` allow/ask/deny            | `opencode.json` `permission.bash` / `edit` / `read` / `webfetch` (last matching rule wins)       |
 | `Explore` agent, `Agent` tool, `AskUserQuestion` | `explore` subagent, `task` tool, `question` tool                                             |
 | `attribution` setting                     | no equivalent; the "No AI attribution" rule in `AGENTS.md` applies                               |

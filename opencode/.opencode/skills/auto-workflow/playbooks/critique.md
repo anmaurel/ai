@@ -1,0 +1,8 @@
+# Playbook: critique
+
+> UI/UX critique of a page, component, flow or the current diff (diagnosis only, no edits)
+
+Critique the UI/UX of this scope (file/component path, feature name, or "diff" — empty = current diff), with this optional focus — taken from the user's request.
+
+1. Launch `design-critic` with the task tool, passing the scope and the focus verbatim.
+2. Relay the final report as is. Edit nothing.
