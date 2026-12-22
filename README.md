@@ -168,7 +168,7 @@ Ask in plain language; the main session picks the playbook. Options that used to
 | `commit`          | —                      | Conventional Commits from the working tree: logical grouping, targeted staging |
 | `pr`              | —                      | Pull request title and description from the branch; with `--create` it pushes the feature branch and opens the pull request with `gh` |
 
-The reviewers (`product`, `architecture`, `api-contract`, `security`, `accessibility`, `design`, `performance`, `dependency`, `docs`, `code`), `spec-slicer`, `diff-preparer`, `test-strategist`, `migration-planner`, `tdd-implementer`, `a11y-auditor`, `keyboard-nav-auditor` and `design-critic` are the specialist agents in `.claude/agents/`.
+The reviewers (`product`, `architecture`, `api-contract`, `security`, `accessibility`, `design`, `performance`, `dependency`, `docs`, `code`), `spec-slicer`, `diff-preparer`, `test-strategist`, `migration-planner`, `tdd-implementer`, `a11y-auditor`, `keyboard-nav-auditor`, `design-critic` and `decision-maker` are the specialist agents in `.claude/agents/`.
 
 UI-related playbooks only apply to projects with a user interface.
 
@@ -189,6 +189,7 @@ A skill is a folder `.claude/skills/<name>/SKILL.md` that holds knowledge severa
 - **No stack assumptions.** Tooling commands come from the "Development commands" section of `AGENTS.md`; agents never hardcode a package manager, framework or linter.
 - **No commands: a skill carries the workflow.** With nothing to type, the procedures have to live somewhere the main session reaches by itself. `AGENTS.md` (always in context) holds a short rule that loads `auto-workflow`; its `SKILL.md` stays small and the playbooks are read one at a time, so a request pays only for the steps it uses. This deliberately breaks the usual "a skill holds knowledge, never a workflow" rule, which exists because commands normally hold the workflow.
 - **Autonomous, but bounded.** Ambiguities are decided with a written assumption instead of a question; the chain stops for a missing input, a **Decision needed** without a safe default, or a guardrail. Fix loops are capped at 2 rounds and nothing is committed on a failing check. The spec is approved by the pipeline itself once its reviewers find nothing blocking: the cost is that no human reads it before implementation, so the final report lists every assumption.
+- **One agent settles decisions.** Pending decisions (a specialist's **Decision needed**, a spec ambiguity) are grouped and handed to `decision-maker`, a read-only agent that compares the options with the need, `AGENTS.md`, the accepted ADRs and the existing code patterns. It returns a verdict per decision: `Decide` (applied and recorded with `file:line` evidence, confidence and reversibility) or `Escalate` (put to you, recommended option first) when confidence is low and the choice is costly to reverse, when a public contract changes, or when the need and the code contradict each other. Workflow guardrails never go through it.
 - **Playbooks orchestrate, agents are narrow specialists.** A playbook holds the steps, the rules and the report format, runs in your session, writes the files and launches the specialists it needs. An agent does one job (review, audit, plan, slice, implement one slice), carries its own tools and permission scope, and returns a report.
 - **The main session talks to you.** A Claude Code subagent cannot ask the user questions, so the main session asks with `AskUserQuestion` itself (at most 4 questions per round, likely answer first), and a specialist that is blocked reports it under "Decision needed" instead of asking.
 - **Scoped verification.** Agents verify changed files only and never run full suites, linters or type-checks; CI covers the full run.
@@ -228,6 +229,7 @@ It installs `.opencode/agents/`, `.opencode/skills/`, `opencode.json`, `AGENTS.m
 | `Explore` agent, `Agent` tool, `AskUserQuestion` | `explore` subagent, `task` tool, `question` tool                                             |
 | `attribution` setting                     | no equivalent; the "No AI attribution" rule in `AGENTS.md` applies                               |
 | `argument-hint` frontmatter               | dropped                                                                                          |
+| `model` agent frontmatter (`decision-maker` uses `opus`) | dropped: OpenCode uses its configured model |
 | `allowed-tools`, `model`, `disable-model-invocation` command frontmatter | not used by this configuration, and dropped if added |
 
 Tested against OpenCode 2.4.3: all agents load (`opencode debug agents`) with the expected permissions. The skills follow the documented OpenCode layout (`.opencode/skills/<name>/SKILL.md`) but have not been loaded in a real OpenCode session yet.

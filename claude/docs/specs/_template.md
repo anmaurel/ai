@@ -49,6 +49,10 @@ Expected input/output shapes and domain models, in the project's language
 | ID  | Scope | Depends on | Parallel group | Suggested agent(s) | Likely files |
 | --- | ----- | ---------- | -------------- | ------------------ | ------------ |
 
+## Decisions
+
+<!-- Choices settled during the run: decision, choice, why (file, ADR or criterion), confidence. Filled by the automatic workflow. -->
+
 ## Wiki links
 
 <!-- [[wiki-note-name]] -->

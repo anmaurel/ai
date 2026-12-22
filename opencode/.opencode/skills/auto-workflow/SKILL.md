@@ -33,9 +33,10 @@ Options that were command flags are read from the request: "and fix it" is `a11y
 
 Do not stop to ask, confirm or hand the work back between steps. A playbook that says "ask" or "stop and explain" follows this policy instead.
 
-- **Decide, and write the assumption down.** When an ambiguity has a reasonable default, take it and record it: an `Assumptions` line in the spec, or the final report. Never ask to confirm what you can assume.
+- **Decide, and write it down.** When an ambiguity has a reasonable default, take it and record it (see `decision-maker` below). Never ask to confirm what you can assume.
 - **Ask only when blocked.** Use `the question tool` (at most 4 questions per round, likely answer first as the recommended option) only for: missing input that cannot be inferred; a **Decision needed** reported by a specialist that changes scope, behavior or a public contract and has no safe default; an action outside the guardrails below. Then resume the chain where it stopped.
-- **A specialist never asks.** It reports blockers under **Decision needed**. Classify each: safe default → take it and record it; otherwise ask.
+- **A specialist never asks.** It reports blockers under **Decision needed**.
+- **Decisions go to `decision-maker`.** Collect every pending decision of the step (a specialist's **Decision needed**, an ambiguity in the spec, a choice between two valid implementations) and launch the `decision-maker` agent once with the need, the decisions, their options and the files already identified. Skip it when there is none. `Decide` verdicts are applied and recorded: in the `Decisions` section of the spec, or in the final report when there is no spec. `Escalate` verdicts are put to the user with `the question tool`, the recommended option first. Guardrails are never sent to it.
 - **Specs are approved automatically.** The `spec` playbook leaves a spec at `draft`; the pipeline sets `ready` itself once the spec reviewers report no blocking item and no unresolved decision.
 - **Bounded loops.** Verification and review fixes run at most 2 rounds each. If something still fails, stop before committing, keep the changes in the working tree and report the failing output.
 
@@ -57,7 +58,7 @@ Do not stop to ask, confirm or hand the work back between steps. A playbook that
 5. **Verify, then review.** Run the `verify` playbook; fix what it reports (round 1 and 2). Run the `review-diff` playbook on the final diff; apply every **Blocking** finding, re-run `verify` on the touched files, and stop after 2 rounds.
 6. **Commit.** Run the `commit` playbook: logical commits, targeted staging, the spec file committed with the change unless the project keeps specs untracked.
 7. **Pull request.** Run the `pr` playbook with `--create` (it pushes the feature branch, then opens the pull request).
-8. **Report.** Branch, commits, pull request URL, assumptions taken, decisions asked, checks run and their result, skipped steps and why, residual risks.
+8. **Report.** Branch, commits, pull request URL, every decision taken with its justification and confidence, decisions escalated to the user, checks run and their result, skipped steps and why, residual risks.
 
 ## Bug pipeline
 

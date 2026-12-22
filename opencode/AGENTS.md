@@ -42,7 +42,7 @@ There are no slash commands. **When the user asks to build, change, fix, review,
 `feature: branch → spec (auto-approved) → TDD implementation → scoped verification → review → commits → push → pull request`
 `bug: branch → root cause → minimal fix + test → scoped verification → commits → push → pull request`
 
-The chain asks the user only when blocked (missing input, a specialist's **Decision needed** with no safe default, an action outside the guardrails). Everything else is decided, with the assumption written in the spec or the final report.
+The chain asks the user only when blocked (missing input, a specialist's **Decision needed** with no safe default, an action outside the guardrails). Everything else is settled by the `decision-maker` agent, which reads the code, the wiki decisions and the need, and records each choice with its justification in the spec or the final report.
 
 | Playbook                                                                              | What it does                                                                                       |
 | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |

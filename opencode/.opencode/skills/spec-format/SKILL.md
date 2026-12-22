@@ -20,6 +20,10 @@ Each criterion is a checkbox, observable and testable: one behavior, one conditi
 - Bad: `The export works well`
 - Good: `Given 120 orders, when the user selects "Export", a CSV with the header and 120 data rows is downloaded`
 
+## Decisions
+
+The `Decisions` section of a spec lists the choices settled during an automatic run: the decision, the choice, the evidence and the confidence. It is empty in a spec nobody has run yet.
+
 ## Technical contract
 
 Real endpoints, types and file paths when found in the code, otherwise marked as assumptions; concrete test files; constraints taken from the wiki notes that were read.
