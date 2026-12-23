@@ -24,7 +24,7 @@ Rules:
 - When a change adds a new agent, command, skill or permission pattern, check the generated result for it (mode, `permission` block, task allow-list) before committing.
 - Keep `README.md` in sync with the commands, agents and skills that exist.
 
-## Automatic workflow, agents and skills (branch `feat/auto-workflow`)
+## Automatic workflow, agents and skills (branch `full-auto`)
 
 This variant has **no slash commands**. The user states a goal in plain language; the main session runs the whole chain (worktree, spec, TDD, scoped verification, review, commits, squash, push to the base branch; no pull request) and asks only when blocked.
 
