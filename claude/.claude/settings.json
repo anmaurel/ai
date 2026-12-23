@@ -24,7 +24,16 @@
       "Bash(gh auth status*)",
       "Bash(gh --version*)",
       "Bash(gh pr view*)",
-      "Bash(gh pr create*)"
+      "Bash(gh pr create*)",
+      "Bash(git worktree add*)",
+      "Bash(git worktree remove*)",
+      "Bash(git worktree list*)",
+      "Bash(git fetch*)",
+      "Bash(git rebase*)",
+      "Bash(git reset --soft*)",
+      "Bash(git merge --ff-only*)",
+      "Bash(git push origin HEAD:main)",
+      "Bash(git push origin HEAD:master)"
     ],
     "deny": [
       "Read(.env*)",
@@ -32,13 +41,17 @@
       "Bash(sudo:*)",
       "Edit(.git/**)",
       "Bash(git reset --hard*)",
-      "Bash(git push --force*)",
-      "Bash(git push -f*)",
-      "Bash(git push --force-with-lease*)",
-      "Bash(git push --delete*)",
-      "Bash(git push --no-verify*)",
       "Bash(git commit --no-verify*)",
-      "Bash(git commit -n *)"
+      "Bash(git commit -n *)",
+      "Bash(git push*--force*)",
+      "Bash(git push* -f)",
+      "Bash(git push* -f *)",
+      "Bash(git push*--delete*)",
+      "Bash(git push*--no-verify*)",
+      "Bash(git branch -D main)",
+      "Bash(git branch -D master)",
+      "Bash(git branch -d main)",
+      "Bash(git branch -d master)"
     ],
     "ask": [
       "WebFetch",

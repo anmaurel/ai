@@ -1,6 +1,6 @@
 # ai
 
-Reusable AI-assistant configuration, kept stack-agnostic so it can be dropped into any project. This branch is the **fully automatic variant**: no slash commands, one plain request runs the whole chain up to the pull request.
+Reusable AI-assistant configuration, kept stack-agnostic so it can be dropped into any project. This branch is the **fully automatic variant**: no slash commands, one plain request runs the whole chain and lands one squashed commit on the base branch, with no pull request.
 
 | Folder                       | Content                                                                              |
 | ---------------------------- | ------------------------------------------------------------------------------------ |
@@ -46,14 +46,14 @@ flowchart TB
 - **Other skills**: the conventions that several playbooks and agents share (wiki, specs, commits, accessibility), written once and loaded on demand.
 - **`docs/wiki/`**: permanent knowledge (features, APIs, architecture, ADRs), fed by the `wiki`, `autoresearch` and `contract` playbooks.
 - **`docs/specs/`**: one ephemeral spec per task, written and consumed by the pipeline.
-- **Permissions**: read-only git, commits allowed, push limited to the current feature branch, force pushes and destructive commands denied.
+- **Permissions**: read-only git, commits and worktrees allowed, the only push is a fast-forward of the base branch, force pushes and destructive commands denied.
 
 ### Automatic workflow
 
 ```mermaid
 flowchart TD
     REQ(["Plain request"]) --> ROUTE{"Intent"}
-    ROUTE -->|"build or change"| PRE["Preflight<br/>feature branch, remote and gh check"]
+    ROUTE -->|"build or change"| PRE["Preflight<br/>temporary worktree and feature branch"]
     ROUTE -->|"bug"| PREB["Preflight"]
     ROUTE -->|"one narrow job"| ONE["Single playbook, then stop<br/>wiki, a11y, review-diff, migrate ..."]
     PRE --> TRI{"Triage"}
@@ -65,14 +65,14 @@ flowchart TD
     BUG --> VER
     VER --> REV["review-diff<br/>2 fix rounds max"]
     REV --> COM["commit<br/>Conventional Commits"]
-    COM --> PR["pr --create<br/>push feature branch, open pull request"]
-    PR --> DONE(["Report: PR URL, assumptions, checks, risks"])
+    COM --> INT["Integrate<br/>rebase on base, squash into one commit,<br/>push to base, remove worktree"]
+    INT --> DONE(["Report: commit on base, decisions, checks, risks"])
     BLOCK{{"Blocked?<br/>missing input, Decision needed<br/>with no safe default"}} -.->|"AskUserQuestion, then resume"| ROUTE
 ```
 
 The chain runs without stopping. It asks you only when it is blocked: missing input it cannot infer, a specialist's **Decision needed** with no safe default, or an action outside the guardrails. Every other ambiguity is decided and recorded as an assumption in the spec or the final report. Verification and review fixes are capped at 2 rounds each; if something still fails, nothing is committed and the failing output is reported.
 
-Guardrails that are never relaxed: never work on the base branch, push only the current feature branch (`git push -u origin HEAD`), no force push, no remote deletion, no hook skipping, targeted staging only, no secrets, scoped verification only, English everywhere, no AI attribution.
+Guardrails that are never relaxed: work only in a temporary worktree, the only push is a fast-forward of the base branch (`git push origin HEAD:<base>`), no force push, no remote deletion, no hook skipping, targeted staging only, no secrets, scoped verification only, English everywhere, no AI attribution.
 
 ### Spec lifecycle
 
@@ -126,7 +126,7 @@ claude/
 ├── AGENTS.md                  # project instructions skeleton, entry point of the automatic workflow
 ├── install.sh                 # copies everything into a target project (never overwrites)
 ├── .claude/
-│   ├── settings.json          # permissions: read-only git, push of the current feature branch only, no force push, no destructive commands
+│   ├── settings.json          # permissions: read-only git, fast-forward push of the base branch only, no force push, no destructive commands
 │   ├── agents/                # sub-agents
 │   └── skills/                # auto-workflow (+ playbooks/) and shared knowledge (conventions, references)
 └── docs/
@@ -144,7 +144,7 @@ Existing files are skipped, never overwritten. Then fill in the `(fill in)` sect
 
 ### Playbooks
 
-Ask in plain language; the main session picks the playbook. Options that used to be flags are read from the request ("and fix it", "open the PR", "also type-check").
+Ask in plain language; the main session picks the playbook. Options that used to be flags are read from the request ("and fix it", "also type-check").
 
 | Playbook          | Specialists launched   | Purpose                                                              |
 | ----------------- | ---------------------- | -------------------------------------------------------------------- |
@@ -166,7 +166,7 @@ Ask in plain language; the main session picks the playbook. Options that used to
 | `test-plan`       | `test-strategist`      | Test strategy and edge cases for a spec slice, a file or the diff (strategy only) |
 | `wiki-lint`       | —                      | Wiki health check: dangling `[[wikilinks]]`, orphans, index drift, frontmatter, naming, stale notes, convention leaks; fixes safe mechanical issues on request |
 | `commit`          | —                      | Conventional Commits from the working tree: logical grouping, targeted staging |
-| `pr`              | —                      | Pull request title and description from the branch; with `--create` it pushes the feature branch and opens the pull request with `gh` |
+| `pr`              | —                      | Pull request title and description from the branch, only on explicit request; with `--create` it pushes the branch and opens the pull request with `gh` |
 
 The reviewers (`product`, `architecture`, `api-contract`, `security`, `accessibility`, `design`, `performance`, `dependency`, `docs`, `code`), `spec-slicer`, `diff-preparer`, `test-strategist`, `migration-planner`, `tdd-implementer`, `a11y-auditor`, `keyboard-nav-auditor`, `design-critic` and `decision-maker` are the specialist agents in `.claude/agents/`.
 
@@ -193,7 +193,7 @@ A skill is a folder `.claude/skills/<name>/SKILL.md` that holds knowledge severa
 - **Playbooks orchestrate, agents are narrow specialists.** A playbook holds the steps, the rules and the report format, runs in your session, writes the files and launches the specialists it needs. An agent does one job (review, audit, plan, slice, implement one slice), carries its own tools and permission scope, and returns a report.
 - **The main session talks to you.** A Claude Code subagent cannot ask the user questions, so the main session asks with `AskUserQuestion` itself (at most 4 questions per round, likely answer first), and a specialist that is blocked reports it under "Decision needed" instead of asking.
 - **Scoped verification.** Agents verify changed files only and never run full suites, linters or type-checks; CI covers the full run.
-- **Git: commit, push the feature branch, open the pull request.** `git add`, `git commit`, `git push -u origin HEAD` and `gh pr create` are allowed; force pushes, remote deletions, `--no-verify`, `git reset --hard` and `rm -rf` are denied, and the pipeline refuses to run on the base branch. `AGENTS.md` requires [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) in English and forbids any mention of Claude or another model; `attribution` is set to empty strings so no `Co-Authored-By` trailer nor "Generated with" line is added. Remove the push entries from `settings.json` to keep the chain local.
+- **Git: worktree, one squashed commit, push to the base branch, no pull request.** The chain works in a temporary worktree under `.claude/worktrees/`, so your checkout and uncommitted changes are never touched. It commits there as checkpoints, rebases on the fresh base branch, squashes the task into one Conventional Commit and pushes it with `git push origin HEAD:main` (or `master`). A rejected push, a rebase conflict it cannot resolve or a protected branch stops the chain and keeps the worktree for you. Force pushes, remote deletions, `--no-verify`, `git reset --hard` and `rm -rf` are denied. `AGENTS.md` requires [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) in English and forbids any mention of Claude or another model; `attribution` is set to empty strings so no `Co-Authored-By` trailer is added. Pushing straight to the base branch skips review: if the project needs it, remove the `git push origin HEAD:...` entries from `settings.json` and ask for a pull request explicitly.
 - **Optional MCP integrations.** Playbooks run in your session, so `spec` and `contract` see every tool of the session, including an issue-tracker MCP server (Jira, Linear, GitHub Issues…) if you configure one, and a code-intelligence MCP server is used when present. Specialist agents have fixed `tools:` lists: add the tool names there if you want them to use such a server.
 - **Hooks and stack permissions are not included.** Auto-format hooks and permissions such as `Bash(npm run:*)` are stack-specific: add them in the project's `.claude/settings.json` or `.claude/settings.local.json`.
 

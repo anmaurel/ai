@@ -26,7 +26,7 @@ Rules:
 
 ## Automatic workflow, agents and skills (branch `feat/auto-workflow`)
 
-This variant has **no slash commands**. The user states a goal in plain language; the main session runs the whole chain (branch, spec, TDD, scoped verification, review, commits, push, pull request) and asks only when blocked.
+This variant has **no slash commands**. The user states a goal in plain language; the main session runs the whole chain (worktree, spec, TDD, scoped verification, review, commits, squash, push to the base branch; no pull request) and asks only when blocked.
 
 - **The entry point is `claude/AGENTS.md`**: it tells the main session to load the `auto-workflow` skill whenever the user asks to build, change, fix, review, audit, document or plan something.
 - **Skill `auto-workflow`** (`claude/.claude/skills/auto-workflow/`): `SKILL.md` holds the request routing, the autonomy policy, the guardrails and the feature and bug pipelines; `playbooks/<name>.md` holds one procedure each (the former commands), read only when their step starts. This is a deliberate exception to "a skill holds knowledge, never a workflow", because there is no command to hold the workflow.
@@ -34,7 +34,7 @@ This variant has **no slash commands**. The user states a goal in plain language
 - **Agents** (`claude/.claude/agents/<name>.md`): one narrow job (review, audit, plan, slice, implement one slice), a fixed `tools:` list, read-only unless the job is to write. An agent never asks the user: when blocked, it stops and reports the blocker under "Decision needed" (or at the top of its report). The main session classifies it: safe default, or ask.
 - A playbook launches specialists for exploration and review and keeps the dialogue and the writes; it never delegates its whole workflow to a single agent (a subagent cannot ask the user questions).
 - **Other skills** (`claude/.claude/skills/<name>/SKILL.md`): knowledge that two or more playbooks or agents share (a convention, a format, a checklist). Name = directory name, lowercase kebab-case; `description` says what it holds and when to use it; `user-invocable: false`; keep `SKILL.md` under 500 lines and move details into supporting files. A playbook loads a skill with "Load the `<name>` skill"; an agent preloads it with `skills: [<name>]` (inline list), only when it always needs the whole skill.
-- Git guardrails live in `settings.json`: the current feature branch may be pushed (`git push -u origin HEAD`), every force push, remote deletion and hook skip is denied. Keep the `pr` playbook, the `auto-workflow` guardrails and `claude/AGENTS.md` ("Git commits") consistent with it.
+- Git guardrails live in `settings.json`: the base branch may receive one fast-forward push (`git push origin HEAD:main` or `:master`), every force push, remote deletion and hook skip is denied. Keep the `auto-workflow` guardrails, the `commit` and `pr` playbooks and `claude/AGENTS.md` ("Git commits") consistent with it.
 - `scripts/generate-opencode.py` accepts a configuration with no `claude/.claude/commands/` directory; a command file would still be validated and generated if one is added.
 
 ## Conventions

@@ -39,8 +39,10 @@ Global index: `docs/wiki/_Index.md`
 
 There are no slash commands. **When the user asks to build, change, fix, review, audit, document or plan something, load the `auto-workflow` skill first and follow it.** It routes the request to a playbook (the `playbooks/` folder of that skill) and, for a feature or a bug, runs the whole chain without stopping:
 
-`feature: branch → spec (auto-approved) → TDD implementation → scoped verification → review → commits → push → pull request`
-`bug: branch → root cause → minimal fix + test → scoped verification → commits → push → pull request`
+`feature: worktree → spec (auto-approved) → TDD implementation → scoped verification → review → commits → rebase, squash, push to the base branch`
+`bug: worktree → root cause → minimal fix + test → scoped verification → commits → rebase, squash, push to the base branch`
+
+There is no pull request: each task ends as one squashed Conventional Commit on the base branch. The work happens in a temporary worktree, so your own working tree is never touched.
 
 The chain asks the user only when blocked (missing input, a specialist's **Decision needed** with no safe default, an action outside the guardrails). Everything else is settled by the `decision-maker` agent, which reads the code, the wiki decisions and the need, and records each choice with its justification in the spec or the final report.
 
@@ -151,9 +153,10 @@ After every feature or bug fix, run these two steps **sequentially** before cons
 
 ## Git commits
 
-The automatic workflow commits, pushes and opens the pull request by itself. Stage only the files that belong to the change, keep each commit a single logical change, and never work on the base branch: create a feature branch first (`<type>/<slug>`).
+The automatic workflow works in a temporary worktree on a feature branch (`<type>/<slug>`), commits there, rebases on the fresh base branch, squashes the task into one commit and pushes it to the base branch itself. Stage only the files that belong to the change.
 
-- Push only the current feature branch: `git push -u origin HEAD`. Never push the base branch, never force-push, never delete a remote branch, never skip hooks.
+- The only push is a fast-forward of the base branch: `git push origin HEAD:<base>`. Never force-push, never delete a remote branch, never skip hooks. A rejected push (moved base, branch protection) stops the chain and keeps the worktree.
+- A pull request is opened only when the user explicitly asks for one.
 - Outside the automatic workflow, commit and push only when the user asks.
 
 ### Format — Conventional Commits 1.0.0

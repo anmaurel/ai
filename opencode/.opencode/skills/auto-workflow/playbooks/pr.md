@@ -1,12 +1,12 @@
 # Playbook: pr
 
-> Draft the title and description of a pull request from the current branch (Conventional Commits title, no AI attribution); `--create` pushes the branch and opens it with gh
+> Draft the title and description of a pull request from the current branch (Conventional Commits title, no AI attribution); `--create` pushes the branch and opens it with gh; only on explicit request, the automatic pipeline opens no pull request
 
 Prepare the pull request for the current branch, with these flags and optional hint — taken from the user's request.
 
 Follow the autonomy policy of `SKILL.md`: decide with documented assumptions, ask only when blocked.
 
-The request carries options and an optional hint: `--create` opens the pull request with `gh`, `--draft` opens it as a draft, `--base <branch>` sets the target branch, and any remaining text is a hint about the intent of the change. Without `--create`, only draft the text: do not call `gh` and do not push. The pipeline of `SKILL.md` always runs this playbook with `--create`.
+The request carries options and an optional hint: `--create` opens the pull request with `gh`, `--draft` opens it as a draft, `--base <branch>` sets the target branch, and any remaining text is a hint about the intent of the change. Without `--create`, only draft the text: do not call `gh` and do not push. The pipeline of `SKILL.md` never runs this playbook: use it only when the user explicitly asks for a pull request.
 
 ## Steps
 

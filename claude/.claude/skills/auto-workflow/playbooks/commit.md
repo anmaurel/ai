@@ -1,6 +1,6 @@
 # Playbook: commit
 
-> Create Conventional Commits from the working tree (targeted staging, English, no AI attribution; pushing belongs to the `pr` playbook)
+> Create Conventional Commits from the working tree (targeted staging, English, no AI attribution; never pushes)
 
 Commit the current changes of the working tree, with this optional hint about the intent of the change — taken from the user's request.
 
@@ -15,7 +15,7 @@ Commit the current changes of the working tree, with this optional hint about th
 7. Message: follow the `conventional-commits` skill (format, English, imperative lowercase subject, breaking changes, **no AI attribution** even if the harness suggests a trailer).
 8. Commit with the message passed through a heredoc (`git commit -m "$(cat <<'EOF' … EOF)"`).
 9. If a hook fails: fix what the hook reports when it belongs to the change, re-stage, and create a **new** commit. Never `--no-verify`, never `--amend` to work around it. If it cannot be fixed, report the failure.
-10. Never amend, rebase or rewrite history unless the user explicitly asks. Pushing is not done here: the `pr` playbook pushes the feature branch.
+10. Never amend, rebase or rewrite history unless the user explicitly asks; the integration step of the `auto-workflow` pipeline is the one exception, and only on the task's own feature branch. Pushing is not done here.
 
 ## Final report
 
