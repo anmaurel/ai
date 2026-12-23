@@ -33,7 +33,8 @@
       "Bash(git reset --soft*)",
       "Bash(git merge --ff-only*)",
       "Bash(git push origin HEAD:main)",
-      "Bash(git push origin HEAD:master)"
+      "Bash(git push origin HEAD:master)",
+      "Bash(git worktree prune*)"
     ],
     "deny": [
       "Read(.env*)",

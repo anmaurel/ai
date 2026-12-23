@@ -35,6 +35,7 @@
       "git merge --ff-only*": "allow",
       "git push origin HEAD:main": "allow",
       "git push origin HEAD:master": "allow",
+      "git worktree prune*": "allow",
       "docker*": "ask",
       "rm -rf*": "deny",
       "sudo*": "deny",
