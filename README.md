@@ -41,7 +41,8 @@ flowchart TB
 ```
 
 - **No slash commands.** You describe the goal in plain language ("add an order export", "the login page crashes when the email is empty"); the main session routes it to the right playbook, or runs the whole delivery chain.
-- **`AGENTS.md`**: the single entry point. It tells the main session to load the `auto-workflow` skill, and holds the stack and the conventions every playbook and agent reads.
+- **`.claude/rules/auto-workflow.md`**: the trigger. Loaded on its own by Claude Code (and listed in `opencode.json` `instructions` for OpenCode), so it works even in a project whose `CLAUDE.md` or `AGENTS.md` already exist and were not touched. Any request that builds, changes or fixes something starts the chain; nothing has to ask for a commit or a push.
+- **`AGENTS.md`**: the stack and the conventions every playbook and agent reads (fill in once per project).
 - **Skill `auto-workflow`**: `SKILL.md` has the routing table, the autonomy policy, the guardrails and the two pipelines. `playbooks/<name>.md` holds one procedure each and is read only when its step starts, so the context stays small.
 - **Other skills**: the conventions that several playbooks and agents share (wiki, specs, commits, accessibility), written once and loaded on demand.
 - **`docs/wiki/`**: permanent knowledge (features, APIs, architecture, ADRs), fed by the `wiki`, `autoresearch` and `contract` playbooks.
@@ -127,6 +128,7 @@ claude/
 ├── install.sh                 # copies everything into a target project (never overwrites)
 ├── .claude/
 │   ├── settings.json          # permissions: read-only git, fast-forward push of the base branch only, no force push, no destructive commands
+│   ├── rules/                 # auto-workflow.md: the trigger, loaded on its own
 │   ├── agents/                # sub-agents
 │   └── skills/                # auto-workflow (+ playbooks/) and shared knowledge (conventions, references)
 └── docs/
@@ -140,7 +142,7 @@ claude/
 ./claude/install.sh /path/to/your/project
 ```
 
-Existing files are skipped, never overwritten. Then fill in the `(fill in)` sections of the project's `AGENTS.md` (stack, commands, conventions, testing, CI) — every agent reads it to adapt to the project. On an existing project, ask Claude to "onboard" the project: the `onboard` playbook derives them from the code and a short interview.
+Existing files are never overwritten, with three exceptions that only add: an existing `.claude/settings.json` gets the missing permission entries merged in (nothing is removed, the list of additions is printed), an existing `CLAUDE.md` gets an `@AGENTS.md` line appended when it does not import it (Claude Code reads `CLAUDE.md`, not `AGENTS.md`), and an existing `opencode.json` gets the `instructions` entry (its permissions are not merged: copy them by hand). Merging needs `python3`. Then fill in the `(fill in)` sections of the project's `AGENTS.md` (stack, commands, conventions, testing, CI) — every agent reads it to adapt to the project. On an existing project, ask Claude to "onboard" the project: the `onboard` playbook derives them from the code and a short interview.
 
 ### Playbooks
 
@@ -212,7 +214,7 @@ Install it the same way (existing files are skipped):
 ./opencode/install.sh /path/to/your/project
 ```
 
-It installs `.opencode/agents/`, `.opencode/skills/`, `opencode.json`, `AGENTS.md` and the `docs/` skeleton (OpenCode reads `AGENTS.md` natively, so `CLAUDE.md` is not copied).
+It installs `.opencode/agents/`, `.opencode/skills/`, `.opencode/rules/`, `opencode.json`, `AGENTS.md` and the `docs/` skeleton (OpenCode reads `AGENTS.md` natively, so `CLAUDE.md` is not copied).
 
 ### Translation rules
 
@@ -225,6 +227,7 @@ It installs `.opencode/agents/`, `.opencode/skills/`, `opencode.json`, `AGENTS.m
 | `Agent(a, b)` in `tools:`                 | `permission.task` allow-list (`"*": deny` + one entry per agent); `task: deny` for leaf agents   |
 | agent                                     | `mode: subagent`                                                                                 |
 | command (none in this variant)            | no `.opencode/commands/` is generated; the playbooks travel inside the `auto-workflow` skill and run in the default agent, under the global `opencode.json` `edit` rules |
+| `.claude/rules/*.md`                      | `.opencode/rules/*.md`, listed in the `instructions` array of `opencode.json`                    |
 | `settings.json` allow/ask/deny            | `opencode.json` `permission.bash` / `edit` / `read` / `webfetch` (last matching rule wins)       |
 | `Explore` agent, `Agent` tool, `AskUserQuestion` | `explore` subagent, `task` tool, `question` tool                                             |
 | `attribution` setting                     | no equivalent; the "No AI attribution" rule in `AGENTS.md` applies                               |
