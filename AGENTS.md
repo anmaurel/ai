@@ -16,6 +16,7 @@ This repository holds reusable, stack-agnostic AI-assistant configurations. It i
 2. **Regenerate `opencode/` right away**: `python3 -I scripts/generate-opencode.py`.
 3. Verify it is in sync: `python3 -I scripts/generate-opencode.py --check` must print `opencode/ is up to date`.
 4. Commit `claude/` and `opencode/` **together**, in the same commit.
+5. **Push right away, without being asked**, when the current branch is `full-auto` (the main line of this repository): once the change is complete, regenerated and `--check` is green, commit and run `git push` for that branch. Do not wait for the user to say "commit and push".
 
 Rules:
 
@@ -42,5 +43,5 @@ This variant has **no slash commands**. The user states a goal in plain language
 - Everything is written in English: docs, commit messages, comments.
 - Commits follow [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/), e.g. `feat(claude): add a security-audit command`, `fix(opencode): quote task names in permission block`. Use the scope `claude`, `opencode` or `scripts` when a change targets one area.
 - No AI attribution in commits or pull requests: no mention of Claude, Anthropic or any other model, no `Co-Authored-By:` trailer.
-- Never push this repository's own branches unless asked (the automatic workflow pushes in the projects it is installed in, not here).
+- Push automatically only the `full-auto` branch, after a complete and checked change (see step 5). Any other branch of this repository, `main` included, is pushed only when the user asks. Never force-push, never delete a remote branch, never skip hooks.
 - Keep the configuration stack-agnostic: no framework, package manager, ticket prefix, internal URL or personal path in `claude/` or `opencode/`.
